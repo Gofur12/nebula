@@ -23,38 +23,38 @@ public final class StreamMetrics {
    private volatile long cachedDonationKey = Long.MIN_VALUE;
    private volatile String cachedDonationText = "Rp 0";
 
-   public void setYouTubeViewers(long var1) {
+   public synchronized void setYouTubeViewers(long var1) {
       long var3 = Math.max(0L, var1);
       this.youtubeViewers.set(var3);
       this.recomputeViewers();
    }
 
-   public void setTikTokViewers(long var1) {
+   public synchronized void setTikTokViewers(long var1) {
       long var3 = Math.max(0L, var1);
       this.tiktokViewers.set(var3);
       this.recomputeViewers();
    }
 
-   public void setYouTubeLikes(long var1) {
+   public synchronized void setYouTubeLikes(long var1) {
       long var3 = Math.max(0L, var1);
       this.youtubeLikes.set(var3);
       this.recomputeLikes();
    }
 
-   public void setTikTokTotalLikes(long var1) {
+   public synchronized void setTikTokTotalLikes(long var1) {
       long var3 = Math.max(0L, var1);
       this.tiktokLikes.accumulateAndGet(var3, Math::max);
       this.recomputeLikes();
    }
 
-   public void addTikTokLikeDelta(long var1) {
+   public synchronized void addTikTokLikeDelta(long var1) {
       if (var1 > 0L) {
          this.tiktokLikes.addAndGet(var1);
          this.recomputeLikes();
       }
    }
 
-   public void addGiftCoins(long var1) {
+   public synchronized void addGiftCoins(long var1) {
       if (var1 > 0L) {
          long var3 = this.totalGiftCoins.addAndGet(var1);
          if (var3 != this.cachedCoinKey) {
@@ -64,7 +64,7 @@ public final class StreamMetrics {
       }
    }
 
-   public void addDonationIdr(long var1) {
+   public synchronized void addDonationIdr(long var1) {
       if (var1 > 0L) {
          this.lastDonationAtMs.set(System.currentTimeMillis());
          long var3 = this.totalDonationIdr.addAndGet(var1);
@@ -153,7 +153,7 @@ public final class StreamMetrics {
       return this.lastDonationAtMs.get();
    }
 
-   public void resetPlatform(StreamEventBus.Platform var1) {
+   public synchronized void resetPlatform(StreamEventBus.Platform var1) {
       if (var1 == StreamEventBus.Platform.YOUTUBE) {
          this.youtubeViewers.set(0L);
          this.youtubeLikes.set(0L);
@@ -167,7 +167,7 @@ public final class StreamMetrics {
       }
    }
 
-   public void resetAll() {
+   public synchronized void resetAll() {
       this.youtubeViewers.set(0L);
       this.tiktokViewers.set(0L);
       this.totalViewers.set(0L);
