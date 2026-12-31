@@ -32,7 +32,7 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
         long amount = 0L;
         if (chat.amountNumeric > 0.0) {
             amount = StreamRequestRules
-                    .estimateDonationIdr(platform(chat.platform.name()), chat.amountNumeric, chat.currency, coinRateIdr());
+                    .estimateDonationIdr(platform, chat.amountNumeric, chat.currency, coinRateIdr());
         }
         StreamRuntime.get().publish(new StreamEventBus.Event(
                 platform, StreamEventBus.Kind.CHAT, chat.id, chat.username,
@@ -45,7 +45,7 @@ public final class LegacyStreamPipelineAdapter implements AutoCloseable {
         boolean membership = alert.kind == StreamAlertEvent.AlertKind.MEMBERSHIP;
         long amount = alert.amountNumeric > 0.0
                 ? StreamRequestRules
-                    .estimateDonationIdr(platform(alert.platform.name()), alert.amountNumeric, alert.currency, coinRateIdr())
+                    .estimateDonationIdr(platform(alert.platform == null ? "" : alert.platform.name()), alert.amountNumeric, alert.currency, coinRateIdr())
                 : 0L;
         StreamRuntime.get().publish(new StreamEventBus.Event(
                 platform(alert.platform == null ? "" : alert.platform.name()),
