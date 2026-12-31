@@ -89,6 +89,14 @@ public final class StreamPlaybackDriver<T> {
     /** Called by the audio adapter on the client thread for the matching track. */
     public boolean finished(long token) { return playback.finished(token); }
 
+    /** Skip only the active request; preserve the remaining queue. Client thread only. */
+    public boolean skip() {
+        if (playback.playing() == null) return false;
+        playback.reset();
+        adapter.stop();
+        return true;
+    }
+
     /** Invalidate pending work before stopping the audio backend. */
     public void stop() {
         if (resolving != null) resolving.cancel(false);

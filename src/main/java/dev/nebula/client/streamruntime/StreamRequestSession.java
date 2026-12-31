@@ -1,0 +1,58 @@
+package dev.nebula.client.streamruntime;
+
+import java.util.Objects;
+import java.util.function.ToLongFunction;
+
+/**
+ * Staged client-thread composition of the native request pipeline.
+ * The live bridge must not drain commands concurrently with this session.
+ * Transport, settings and audio are supplied by the future integration.
+ */
+public final class StreamRequestSession<T> {
+    private final StreamRuntime runtime;
+    private final StreamRequestCoordinator requests;
+    private final StreamPlaybackCoordinator playback;
+    private final StreamCommandRouter router;
+    private final StreamPlaybackDriver<T> driver;
+    private final ToLongFunction<StreamEventBus.Event> donationLookup;
+
+    public StreamRequestSession(StreamRuntime runtime, StreamPlaybackDriver.Adapter<T> adapter,
+            ToLongFunction<StreamEventBus.Event> donationLookup) {
+        this.runtime = Objects.requireNonNull(runtime);
+        this.donationLookup = Objects.requireNonNull(donationLookup);
+        requests = new StreamRequestCoordinator(runtime.requests(), runtime.knownUsers(), runtime.feedback());
+        playback = new StreamPlaybackCoordinator(runtime.requests(), runtime.feedback());
+        router = new StreamCommandRouter(requests, new StreamRequestControls(runtime.requests(), playback));
+        driver = new StreamPlaybackDriver<>(playback, adapter);
+    }
+
+    /** Invoke only from the client thread after runtime.tick(). */
+    public void tick(StreamSettingsSnapshot settings) {
+        if (settings == null || !runtime.isRunning()) return;
+        for (var input : runtime.drainCommandEvents()) {
+            long amount = Math.max(0L, donationLookup.applyAsLong(input.event()));
+            var result = router.route(input, settings, amount, System.currentTimeMillis());
+            if (result.control() != null && result.control().action() == StreamRequestControls.Action.SKIP)
+                driver.skip();
+        }
+        driver.tick(settings);
+    }
+
+    /** Caller must authorize moderator actions before invoking these methods. */
+    public boolean approve(StreamSettingsSnapshot settings, StreamEventBus.Platform platform, String id) {
+        return settings != null && router.approve(settings, platform, id, System.currentTimeMillis());
+    }
+    public QueueEntry reject(StreamEventBus.Platform platform, String id) {
+        return router.reject(platform, id);
+    }
+    public boolean finished(long token) { return driver.finished(token); }
+    public StreamPlaybackCoordinator.Ticket playing() { return playback.playing(); }
+    public java.util.List<QueueEntry> pending() { return requests.pending(); }
+
+    /** Stop audio and clear session-owned state before stopping the runtime. */
+    public void stop() {
+        driver.stop();
+        router.reset();
+        runtime.requests().clear();
+    }
+}
