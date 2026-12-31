@@ -102,7 +102,8 @@ public final class StreamRuntime {
                         && (event.role() == PlatformRoleKind.SUB || event.role() == PlatformRoleKind.VIP))) {
                     knownUsers.follower(event.platform().name(), event.user(), event.displayName());
                 }
-                if (event.kind() == StreamEventBus.Kind.CHAT && event.role() == PlatformRoleKind.DONOR) {
+                if (event.kind() == StreamEventBus.Kind.DONATION
+                        || (event.kind() == StreamEventBus.Kind.CHAT && event.role() == PlatformRoleKind.DONOR)) {
                     knownUsers.gifter(event.platform().name(), event.user(), event.displayName(), parseIdr(event.amount()));
                 }
                 if (event.kind() == StreamEventBus.Kind.CHAT) metrics.incrementChatCount();

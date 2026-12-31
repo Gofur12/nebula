@@ -64,13 +64,18 @@ public final class StreamChatRules {
 
     public Result filter(StreamEventBus.Event event) {
         String message = event.message();
-        if (event.kind() != StreamEventBus.Kind.CHAT) return new Result(false, message);
+        if (event.kind() == StreamEventBus.Kind.STATUS) return new Result(false, message);
         if (blockedUsers.contains(userKey(event.user()))
                 || blockedUsers.contains(userKey(event.displayName()))) return new Result(true, "");
+        // Follow/like events have no user-authored text. Preserve donation
+        // accounting even when its optional message contains a blocked word.
+        if (event.kind() == StreamEventBus.Kind.FOLLOW || event.kind() == StreamEventBus.Kind.LIKE)
+            return new Result(false, message);
         for (Pattern pattern : blockedWordPatterns) {
             var matcher = pattern.matcher(message);
             if (!matcher.find()) continue;
-            if (blockWholeMessage) return new Result(true, "");
+            if (blockWholeMessage) return event.kind() == StreamEventBus.Kind.CHAT
+                    ? new Result(true, "") : new Result(false, "");
             StringBuilder masked = new StringBuilder(message.length());
             int end = 0;
             do {
