@@ -42,7 +42,8 @@ public final class WorldOutlineRenderer {
                 segments.clear(); far.clear(); ordered = new ArrayList<>(); center = null; world = null; return;
             }
             if (world != mc.level) { far.clear(); ordered = new ArrayList<>(); }
-            updateFar(mc);
+            // Heightmap scans and sorting need not run on every client tick.
+            if (world != mc.level || center == null || ticks % 5 == 0) updateFar(mc);
             // Refresh at most twice per second, even while moving.
             if (world == mc.level && center != null && (++ticks % 10) != 0) return;
             world = mc.level;
