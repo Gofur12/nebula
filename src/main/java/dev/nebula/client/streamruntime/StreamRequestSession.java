@@ -64,6 +64,9 @@ public final class StreamRequestSession<T> {
     }
     public boolean finished(long token) { return driver.finished(token); }
     public StreamPlaybackCoordinator.Ticket playing() { return playback.playing(); }
+    /** Read-only snapshot for a future native queue panel. */
+    public java.util.List<QueueEntry> queued() { return runtime.requests().snapshot(); }
+    public StreamPlaybackCoordinator.Ticket loading() { return playback.loading(); }
     /** Includes requests waiting for approval, queued, resolving or playing. */
     public boolean busy() {
         return !requests.pending().isEmpty() || runtime.requests().size() > 0
