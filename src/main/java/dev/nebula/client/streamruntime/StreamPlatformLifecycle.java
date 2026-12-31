@@ -50,6 +50,8 @@ public final class StreamPlatformLifecycle implements AutoCloseable {
         try {
             transport.start();
             if (!transport.isRunning()) {
+                // A rejected start may still have allocated a socket or worker.
+                try { transport.stop(); } catch (RuntimeException ignored) {}
                 new StreamIngress(platform).status("Connection not started");
                 return false;
             }
