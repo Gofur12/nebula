@@ -28,7 +28,7 @@ public final class StreamSessionHost<P, T> {
         active = true;
     }
 
-    /** Client thread only. A missing snapshot pauses processing. */
+    /** Start a fresh session and restore the persisted timer exactly once.\n     * Client thread only; do not call on every tick. */\n    public void start(StreamSettingsSnapshot settings) {\n        if (active) return;\n        start();\n        if (settings != null) {\n            runtime.timer().restore(settings.timerRemainingMs(), settings.timerRunning(),\n                    System.currentTimeMillis());\n        }\n    }\n\n    /** Client thread only. A missing snapshot pauses processing. */
     public void tick(StreamSettingsSnapshot settings, List<P> playlists, P selected) {
         if (!active || settings == null || !runtime.isRunning()) return;
         runtime.setChatRules(settings.chatRules());
