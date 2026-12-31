@@ -7,11 +7,11 @@ public final class StreamRequestControls {
     public enum Action { NONE, CANCELLED, SKIP, VOTE_RECORDED, DENIED }
     public record Result(Action action, QueueEntry entry) {}
 
-    private final StreamRequestQueue queue;
+    private final StreamRequestCoordinator requests;
     private final StreamPlaybackCoordinator playback;
 
-    public StreamRequestControls(StreamRequestQueue queue, StreamPlaybackCoordinator playback) {
-        this.queue = Objects.requireNonNull(queue);
+    public StreamRequestControls(StreamRequestCoordinator requests, StreamPlaybackCoordinator playback) {
+        this.requests = Objects.requireNonNull(requests);
         this.playback = Objects.requireNonNull(playback);
     }
 
@@ -24,7 +24,7 @@ public final class StreamRequestControls {
             return new Result(Action.DENIED, null);
         var command = input.command();
         if (command.type == StreamRequestParser.CommandType.CANCEL_OWN) {
-            QueueEntry removed = queue.removeLatestOwn(event.platform(), event.user());
+            QueueEntry removed = requests.cancelOwn(event.platform(), event.user());
             return new Result(removed == null ? Action.NONE : Action.CANCELLED, removed);
         }
         if (command.type == StreamRequestParser.CommandType.HOST_SKIP) {

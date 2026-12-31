@@ -22,7 +22,7 @@ public final class StreamRequestSession<T> {
         this.donationLookup = Objects.requireNonNull(donationLookup);
         requests = new StreamRequestCoordinator(runtime.requests(), runtime.knownUsers(), runtime.feedback());
         playback = new StreamPlaybackCoordinator(runtime.requests(), runtime.feedback());
-        router = new StreamCommandRouter(requests, new StreamRequestControls(runtime.requests(), playback));
+        router = new StreamCommandRouter(requests, new StreamRequestControls(requests, playback));
         driver = new StreamPlaybackDriver<>(playback, adapter);
     }
 

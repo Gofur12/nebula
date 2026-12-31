@@ -72,6 +72,23 @@ public final class StreamRequestCoordinator {
         return takePending(platform, requestId);
     }
 
+    /** Cancel the newest own request across both approval and playback queues. */
+    public synchronized QueueEntry cancelOwn(StreamEventBus.Platform platform, String user) {
+        if (platform == null || user == null || user.isBlank()) return null;
+        QueueEntry latest = null;
+        for (QueueEntry entry : pending.snapshot()) {
+            if (entry.platform() == platform && entry.requesterUsername().equalsIgnoreCase(user.trim())
+                    && (latest == null || entry.requestedAtMs() >= latest.requestedAtMs())) latest = entry;
+        }
+        QueueEntry queued = queue.latestOwn(platform, user);
+        if (latest != null && (queued == null || latest.requestedAtMs() > queued.requestedAtMs())) {
+            QueueEntry target = latest;
+            pending.removeIf(e -> e == target);
+            return latest;
+        }
+        return queue.removeLatestOwn(platform, user);
+    }
+
     private QueueEntry takePending(StreamEventBus.Platform platform, String id) {
         if (platform == null || id == null) return null;
         for (QueueEntry entry : pending.snapshot()) {

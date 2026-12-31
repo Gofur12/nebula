@@ -33,9 +33,16 @@ public final class StreamRequestQueue {
 
     /** Returns the removed entry for feedback; never removes another platform's request. */
     public synchronized QueueEntry removeLatestOwn(StreamEventBus.Platform platform, String username) {
+        QueueEntry latest = latestOwn(platform, username);
+        if (latest == null) return null;
+        entries.remove(latest);
+        return latest;
+    }
+
+    /** Latest by request time, independent of donor-priority ordering. */
+    public synchronized QueueEntry latestOwn(StreamEventBus.Platform platform, String username) {
         if (platform == null || username == null || username.isBlank()) return null;
         String user = username.trim();
-        // Priority insertion can reorder the queue. Select by request time, not position.
         int latest = -1;
         for (int i = 0; i < entries.size(); i++) {
             QueueEntry entry = entries.get(i);
@@ -44,7 +51,7 @@ public final class StreamRequestQueue {
                 latest = i;
             }
         }
-        return latest < 0 ? null : entries.remove(latest);
+        return latest < 0 ? null : entries.get(latest);
     }
 
     /** Count queued requests for the same platform identity. */
