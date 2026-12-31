@@ -44,16 +44,24 @@ public final class StreamSessionHost<P, T> {
         if (active) return;
         start();
         if (settings != null) {
+            runtime.applySettings(settings);
             runtime.timer().restore(settings.timerRemainingMs(), settings.timerRunning(),
                     System.currentTimeMillis());
         }
     }
 
+    /** Resume a saved timer including its last donor; never counts offline time.
+     * If no saved snapshot exists, use the persisted settings instead. */
+    public void start(StreamSettingsSnapshot settings, StreamLiveTimer.Snapshot savedTimer) {
+        if (active) return;
+        start(settings);
+        if (savedTimer != null) runtime.restoreTimer(savedTimer);
+    }
+
     /** Client thread only. A missing snapshot pauses processing. */
     public void tick(StreamSettingsSnapshot settings, List<P> playlists, P selected) {
         if (!active || settings == null || !runtime.isRunning()) return;
-        runtime.setChatRules(settings.chatRules());
-        runtime.setTimerPolicy(settings.timerPolicy());
+        runtime.applySettings(settings);
         runtime.tick();
         requests.tick(settings);
         bgm.tick(settings, requests.busy(), playlists, selected);
