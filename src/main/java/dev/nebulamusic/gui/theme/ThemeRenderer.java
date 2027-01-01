@@ -123,12 +123,8 @@ public final class ThemeRenderer {
    }
 
    public static UiTheme getTheme() {
-      // Music Hub follows Nebula Client's active visual system whenever the client is present.
-      if (NebulaThemeBridge.accent(0) != 0) {
-         return UiTheme.RE_GLASS;
-      }
-      NebulaConfig var0 = ConfigManager.get();
-      return var0 != null && var0.uiTheme != null ? var0.uiTheme : UiTheme.RE_GLASS;
+      // Tema tambahan (Terminal dll) sudah dilepas: tampilan selalu mengikuti kaca Nebula Client.
+      return UiTheme.RE_GLASS;
    }
 
    /** Refresh legacy Music Hub color constants from the active Nebula Client palette. */

@@ -200,7 +200,7 @@ public final class ConfigManager {
          var0.kineticDimension = NebulaConfig.KineticDimension.MODE_2D;
       }
 
-      if (var0.kineticColorMode == null) {
+      if (var0.kineticColorMode == null || var0.kineticColorMode == NebulaConfig.KineticColorMode.TERMINAL) {
          var0.kineticColorMode = NebulaConfig.KineticColorMode.PASTEL;
       }
 

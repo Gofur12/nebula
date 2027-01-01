@@ -50,6 +50,7 @@ public final class StickerPulseLyrics {
    private static double worldAnchorY = 0.0;
    private static double worldAnchorZ = 0.0;
    private static final Quaternionf BILLBOARD_Q = new Quaternionf();
+   private static final LyricMotion MOTION = new LyricMotion();
    private static final Matrix4f LINE_MAT = new Matrix4f();
    private static final Matrix4f WORD_MAT = new Matrix4f();
    private static final Matrix4f DRAW_MAT = new Matrix4f();
@@ -468,8 +469,9 @@ public final class StickerPulseLyrics {
                StickerPulseLyrics.StickerWord var25 = var3.words[var24];
                if (var25.revealed) {
                   float var26 = clamp(var25.revealAge / 0.22F, 0.0F, 1.0F);
-                  float var27 = evalStretchScaleX(var26);
-                  float var28 = evalBounceScaleY(var26);
+                  MOTION.sticker(var25.revealAge);
+                  float var27 = MOTION.sx;
+                  float var28 = MOTION.sy;
                   float var29 = clamp(var26 / 0.24F, 0.0F, 1.0F);
                   int var30 = Math.round(var16 * var29 * 255.0F);
                   if (var30 >= 6) {
@@ -488,7 +490,8 @@ public final class StickerPulseLyrics {
                      int var39 = Math.round(-var25.rawEmW * 0.5F);
                      int var40 = Math.round(-var3.fontH * 0.5F + var3.fontH * var25.yShift);
                      var2.pushMatrix();
-                     var2.translate(var31, var32);
+                     var2.translate(var31, var32 + MOTION.dy * var3.fontH * var25.baseScale * var45 * var19);
+                     var2.rotate((float)Math.toRadians(MOTION.rot));
                      if (var4.lyricsNewLook) {
                         int look = var24 % 4;
                         var35 = look == 0 ? 16777215 : 1052694;
@@ -547,8 +550,9 @@ public final class StickerPulseLyrics {
                StickerPulseLyrics.StickerWord var19 = var2.words[var18];
                if (var19.revealed) {
                   float var20 = clamp(var19.revealAge / 0.22F, 0.0F, 1.0F);
-                  float var21 = evalStretchScaleX(var20);
-                  float var22 = evalBounceScaleY(var20);
+                  MOTION.sticker(var19.revealAge);
+                  float var21 = MOTION.sx;
+                  float var22 = MOTION.sy;
                   float var23 = clamp(var20 / 0.24F, 0.0F, 1.0F);
                   int var24 = Math.round(var11 * var23 * 255.0F);
                   if (var24 >= 18) {
@@ -562,7 +566,8 @@ public final class StickerPulseLyrics {
                      float var28 = var19.baseScale * var22 * var10 * var14 * 0.022F;
                      float var29 = var19.baseScale * var10 * var14 * 0.022F;
                      WORD_MAT.set(LINE_MAT);
-                     WORD_MAT.translate(var25, var26, 0.0F);
+                     WORD_MAT.translate(var25, var26 - MOTION.dy * var2.fontH * var29, 0.0F);
+                     WORD_MAT.rotateZ((float)Math.toRadians(-MOTION.rot));
                      WORD_MAT.scale(var27, -var28, var29);
                      float var30 = -var19.rawEmW * 0.5F;
                      float var31 = -var2.fontH * 0.5F + var2.fontH * var19.yShift;
@@ -610,38 +615,6 @@ public final class StickerPulseLyrics {
                }
             }
          }
-      }
-   }
-
-   private static float evalStretchScaleX(float var0) {
-      if (var0 >= 1.0F) {
-         return 1.0F;
-      } else if (var0 < 0.56F) {
-         float var4 = var0 / 0.56F;
-         float var5 = 1.0F - var4;
-         float var6 = 1.0F - var5 * var5 * var5;
-         return 1.45F + -0.51000005F * var6;
-      } else {
-         float var1 = (var0 - 0.56F) / 0.44F;
-         float var2 = 1.0F - var1;
-         float var3 = 1.0F - var2 * var2;
-         return 0.94F + 0.060000002F * var3;
-      }
-   }
-
-   private static float evalBounceScaleY(float var0) {
-      if (var0 >= 1.0F) {
-         return 1.0F;
-      } else if (var0 < 0.56F) {
-         float var4 = var0 / 0.56F;
-         float var5 = 1.0F - var4;
-         float var6 = 1.0F - var5 * var5 * var5;
-         return 0.78F + 0.27999997F * var6;
-      } else {
-         float var1 = (var0 - 0.56F) / 0.44F;
-         float var2 = 1.0F - var1;
-         float var3 = 1.0F - var2 * var2;
-         return 1.06F + -0.059999943F * var3;
       }
    }
 

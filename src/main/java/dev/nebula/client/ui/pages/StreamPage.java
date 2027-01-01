@@ -390,6 +390,9 @@ public final class StreamPage {
         Object value = f.get(config);
         Object[] choices = f.getType().getEnumConstants();
         if (choices == null || choices.length == 0) return y;
+        // Gaya Neon / Terminal sudah dilepas dari pilihan.
+        choices = java.util.Arrays.stream(choices)
+                .filter(c -> !((Enum<?>) c).name().equals("NEON_TERMINAL")).toArray();
         int index = 0;
         for (int i = 0; i < choices.length; i++) if (choices[i] == value) index = i;
         String name = value instanceof Enum<?> e ? e.name().replace('_', ' ') : "Default";

@@ -355,7 +355,7 @@ public class NebulaConfig {
    public boolean streamRequestDonorPriority = true;
 
    public NebulaConfig.ChatBubbleTheme bubbleTheme() {
-      return this.chatBubbleTheme == null ? NebulaConfig.ChatBubbleTheme.DEFAULT : this.chatBubbleTheme;
+      return NebulaConfig.ChatBubbleTheme.DEFAULT;
    }
 
    public float streamDeviceScale = 1.0F;
@@ -375,7 +375,7 @@ public class NebulaConfig {
    public List<String> streamBanwords = new ArrayList<>();
 
    public NebulaConfig.UiFrameTheme streamFrame() {
-      return this.streamUiFrame == null ? NebulaConfig.UiFrameTheme.DEFAULT : this.streamUiFrame;
+      return NebulaConfig.UiFrameTheme.DEFAULT;
    }
 
    public String streamYoutubeTarget = "";
@@ -389,7 +389,8 @@ public class NebulaConfig {
    public float streamQueueScale = 1.0F;
 
    public NebulaConfig.StreamChatUiStyle chatUiStyle() {
-      return this.streamChatUiStyle == null ? NebulaConfig.StreamChatUiStyle.RE_GLASS_CARD : this.streamChatUiStyle;
+      return this.streamChatUiStyle == null || this.streamChatUiStyle == NebulaConfig.StreamChatUiStyle.NEON_TERMINAL
+         ? NebulaConfig.StreamChatUiStyle.RE_GLASS_CARD : this.streamChatUiStyle;
    }
 
    public boolean streamBridgeActivated = false;

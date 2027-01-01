@@ -607,10 +607,10 @@ public final class KineticLyrics {
 
                                  for (int var99 = 0; var99 < var88; var99++) {
                                     KineticLyrics.KineticWord var101 = var26.words[var99];
-                                    float var103 = var99 * 0.02F;
-                                    float var105 = Anim.clamp01((var26.enterAge - var103) / 0.26F);
+                                    float var103 = var99 * 0.05F;
+                                    float var105 = Anim.clamp01((var26.enterAge - var103) / 0.32F);
                                     float var106 = Anim.easeOutCubic(var105);
-                                    float var50 = (1.0F - var106) * 7.5F;
+                                    float var50 = (1.0F - var106) * 24.0F;
                                     float var51 = var101.revealed
                                        ? -((float)Math.sin(var101.revealAge * 13.5)) * (float)Math.exp(-5.4 * var101.revealAge) * 5.0F
                                        : 0.0F;
@@ -643,9 +643,17 @@ public final class KineticLyrics {
                                        var89 = var99;
                                     }
 
-                                    if (var58) {
-                                       float var59 = Anim.clamp01(var101.revealAge / 0.22F);
-                                       var56 *= 1.0F + (ConfigManager.get().lyricsNewLook ? 0.28F : 0.075F) * (float)Math.sin(var59 * Math.PI * 0.5);
+                                    float grow = ConfigManager.get().lyricsNewLook ? 0.6F : 0.45F;
+                                    if (!var26.exiting) {
+                                       var56 *= 1.0F + grow * LyricMotion.kineticBoost(var12, var101.revealMs, var101.endMs);
+                                       // kata lain menyingkir supaya yang membesar tidak menabrak
+                                       for (int other = 0; other < var88; other++) {
+                                          if (other != var99) {
+                                             KineticLyrics.KineticWord near = var26.words[other];
+                                             float push = near.width * grow * 0.5F * var87 * LyricMotion.kineticBoost(var12, near.revealMs, near.endMs);
+                                             var54 += (other < var99 ? push : -push) / Math.max(0.01F, var32);
+                                          }
+                                       }
                                     }
 
                                     if (var26.exiting) {
@@ -926,10 +934,10 @@ public final class KineticLyrics {
 
                         for (int var44 = 0; var44 < var32; var44++) {
                            KineticLyrics.KineticWord var45 = var25.words[var44];
-                           float var46 = var44 * 0.02F;
-                           float var47 = Anim.clamp01((var25.enterAge - var46) / 0.26F);
+                           float var46 = var44 * 0.05F;
+                           float var47 = Anim.clamp01((var25.enterAge - var46) / 0.32F);
                            float var48 = Anim.easeOutCubic(var47);
-                           float var49 = (1.0F - var48) * 7.5F;
+                           float var49 = (1.0F - var48) * 24.0F;
                            float var50 = var45.revealed ? -((float)Math.sin(var45.revealAge * 13.5)) * (float)Math.exp(-5.4 * var45.revealAge) * 5.0F : 0.0F;
                            float var51 = var16 == NebulaConfig.KineticColorMode.TERMINAL
                               ? (float)Math.sin(var11 * 2.4 - var44 * 0.55) * 0.45F
@@ -960,9 +968,15 @@ public final class KineticLyrics {
                               var82 = var44;
                            }
 
-                           if (var57) {
-                              float var58 = Anim.clamp01(var45.revealAge / 0.22F);
-                              var55 *= 1.0F + 0.075F * (float)Math.sin(var58 * Math.PI * 0.5);
+                           if (!var25.exiting) {
+                              var55 *= 1.0F + 0.45F * LyricMotion.kineticBoost(var13, var45.revealMs, var45.endMs);
+                              for (int other = 0; other < var32; other++) {
+                                 if (other != var44) {
+                                    KineticLyrics.KineticWord near = var25.words[other];
+                                    float push = near.width * 0.225F * var28 * LyricMotion.kineticBoost(var13, near.revealMs, near.endMs);
+                                    var53 += other < var44 ? push : -push;
+                                 }
+                              }
                            }
 
                            if (var25.exiting) {

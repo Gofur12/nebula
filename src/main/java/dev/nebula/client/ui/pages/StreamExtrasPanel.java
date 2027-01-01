@@ -89,11 +89,6 @@ final class StreamExtrasPanel {
         y += 20;
         cfg.chatBubble3dInteractEnabled = check(ui, "Bisa diinteraksi", "x:bint", x, y, w, cfg.chatBubble3dInteractEnabled);
         y += 24;
-        if (ui.button("x:btheme", x, y, w, 22, "Tema balon: " + cfg.bubbleTheme().fallbackLabel, false)) {
-            cfg.chatBubbleTheme = cfg.bubbleTheme().next();
-            ConfigManager.save();
-        }
-        y += 26;
         if (ui.button("x:bpop", x, y, w, 22, "Animasi muncul: " + cfg.bubblePopAnim().localizedLabel(), false)) {
             cfg.chatBubble3dPopAnim = cfg.bubblePopAnim().next();
             ConfigManager.save();
@@ -119,11 +114,6 @@ final class StreamExtrasPanel {
                 resetPositions(cfg);
                 st.toast("Posisi HUD direset", false);
             }
-        }
-        y += 26;
-        if (ui.button("x:frame", x, y, w, 22, "Bingkai UI: " + cfg.streamFrame().name(), false)) {
-            cfg.streamUiFrame = cfg.streamFrame().next();
-            ConfigManager.save();
         }
         y += 26;
         cfg.streamAlertScale = percent(ui, "Ukuran alert", "x:salert", x, y, w, cfg.streamAlertScale, 50, 200);

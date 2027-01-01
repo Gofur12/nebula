@@ -9,7 +9,7 @@ import org.lwjgl.util.tinyfd.TinyFileDialogs;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** Memilih file overlay: dialog asli di desktop, penjelajah di dalam game di HP atau kalau dialog gagal. */
+/** Memilih file overlay: dialog sistem (Windows Explorer dll) di desktop, galeri / file manager di HP. */
 final class OverlayFiles {
     private static volatile boolean dialogOpen;
 
@@ -24,7 +24,8 @@ final class OverlayFiles {
     static void pick(OverlayScreen screen) {
         if (dialogOpen) return;
         if (android()) {
-            Minecraft.getInstance().setScreen(new OverlayBrowserScreen(screen));
+            // galeri / file manager Android lewat browser; penjelajah dalam game hanya cadangan
+            if (!OverlayWebPicker.open()) Minecraft.getInstance().setScreen(new OverlayBrowserScreen(screen));
             return;
         }
         dialogOpen = true;

@@ -84,6 +84,7 @@ public final class SparkleDriftLyrics {
    private static float introAlpha = 0.0F;
    private static float introDriftUp = 0.0F;
    private static final Quaternionf BILLBOARD_Q = new Quaternionf();
+   private static final LyricMotion MOTION = new LyricMotion();
    private static final Matrix4f LINE_MAT = new Matrix4f();
    private static final Matrix4f CHAR_MAT = new Matrix4f();
    private static final Matrix4f DRAW_MAT = new Matrix4f();
@@ -449,7 +450,9 @@ public final class SparkleDriftLyrics {
                                  float var47 = var55 * var57 / var19.fontH;
                                  if (!(var47 <= 1.0E-5F)) {
                                     CHAR_MAT.set(LINE_MAT);
-                                    CHAR_MAT.translate(var19.charWorldX[var56] * var21, var19.charWorldY[var56] * var21, 0.0F);
+                                    MOTION.sparkle(var56, (var9 - var36) / 1000.0F, (float)Anim.seconds());
+                                    CHAR_MAT.translate(var19.charWorldX[var56] * var21 + MOTION.dx * var55,
+                                          var19.charWorldY[var56] * var21 - MOTION.dy * var55, 0.0F);
                                     CHAR_MAT.scale(var47, -var47, var47);
                                     float var48 = -var19.charRawW[var56] * 0.5F;
                                     float var49 = -var19.fontH * 0.5F + var19.fontH * var19.yShift;
@@ -480,6 +483,19 @@ public final class SparkleDriftLyrics {
                                           if (fade >= 20) {
                                              DRAW_MAT.set(CHAR_MAT).translate(0.0F, 0.0F, -0.05F - 0.01F * tail);
                                              var7.method_27522(var50, var48 - var19.fontH * 0.11F * tail, var49 + var19.fontH * 0.05F * tail,
+                                                   fade << 24 | var45, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                          }
+                                       }
+                                    }
+
+                                    // bayangan jejak selama huruf masih terbang masuk
+                                    float entering = (var9 - var36) / 460.0F;
+                                    if (entering < 0.95F) {
+                                       for (int ghost = 1; ghost <= 2; ghost++) {
+                                          int fade = (int)(var40 * (0.36F - 0.12F * ghost) * (1.0F - entering));
+                                          if (fade >= 20) {
+                                             DRAW_MAT.set(CHAR_MAT).translate(0.0F, 0.0F, -0.02F * ghost);
+                                             var7.method_27522(var50, var48 - var19.fontH * 0.55F * ghost * (1.0F - entering), var49,
                                                    fade << 24 | var45, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
                                           }
                                        }

@@ -5,7 +5,7 @@
     "passes": [
         {
             "vertex_shader": "minecraft:core/screenquad",
-            "fragment_shader": "minecraft:post/entity_sobel",
+            "fragment_shader": "nebula:post/thin_outline",
             "inputs": [
                 {
                     "sampler_name": "In",
@@ -13,58 +13,6 @@
                 }
             ],
             "output": "swap"
-        },
-        {
-            "vertex_shader": "minecraft:core/screenquad",
-            "fragment_shader": "minecraft:post/entity_outline_box_blur",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "swap",
-                    "bilinear": true
-                }
-            ],
-            "output": "minecraft:entity_outline",
-            "uniforms": {
-                "BlurConfig": [
-                    {
-                        "name": "BlurDir",
-                        "type": "vec2",
-                        "value": [ 1.0, 0.0 ]
-                    },
-                    {
-                        "name": "Radius",
-                        "type": "float",
-                        "value": 1.0
-                    }
-                ]
-            }
-        },
-        {
-            "vertex_shader": "minecraft:core/screenquad",
-            "fragment_shader": "minecraft:post/entity_outline_box_blur",
-            "inputs": [
-                {
-                    "sampler_name": "In",
-                    "target": "minecraft:entity_outline",
-                    "bilinear": true
-                }
-            ],
-            "output": "swap",
-            "uniforms": {
-                "BlurConfig": [
-                    {
-                        "name": "BlurDir",
-                        "type": "vec2",
-                        "value": [ 0.0, 1.0 ]
-                    },
-                    {
-                        "name": "Radius",
-                        "type": "float",
-                        "value": 1.0
-                    }
-                ]
-            }
         },
         {
             "vertex_shader": "minecraft:core/screenquad",

@@ -127,6 +127,7 @@ public final class CollagePopLyrics {
    private static double worldAnchorY = 0.0;
    private static double worldAnchorZ = 0.0;
    private static final Quaternionf BILLBOARD_Q = new Quaternionf();
+   private static final LyricMotion MOTION = new LyricMotion();
    private static final Matrix4f LINE_MAT = new Matrix4f();
    private static final Matrix4f WORD_MAT = new Matrix4f();
    private static final Matrix4f DRAW_MAT = new Matrix4f();
@@ -548,7 +549,7 @@ public final class CollagePopLyrics {
                CollagePopLyrics.CollageWord var24 = var3.words[var23];
                if (var24.revealed) {
                   float var25 = clamp(var24.revealAge / 0.18F, 0.0F, 1.0F);
-                  float var26 = evalPunchyPopScale(var25);
+                  float var26 = 1.0F;
                   float var27 = clamp(var25 / 0.35F, 0.0F, 1.0F);
                   float var28 = var16 * var27;
                   int var29 = Math.round(var28 * 255.0F);
@@ -565,10 +566,9 @@ public final class CollagePopLyrics {
                      int var35 = Math.round(-var24.rawEmW * 0.5F);
                      int var36 = Math.round(-var3.fontH * 0.5F + var3.fontH * var24.yShift);
                      var2.pushMatrix();
-                     var2.translate(var30, var31);
-                     if (var4.lyricsNewLook) {
-                        var2.rotate((float)Math.toRadians(COLLAGE_TILT[var23 % COLLAGE_TILT.length]));
-                     }
+                     MOTION.collage(var23, var24.revealAge, (float)Anim.seconds());
+                     var2.translate(var30 + MOTION.dx * var3.fontH * var32, var31 + MOTION.dy * var3.fontH * var32);
+                     var2.rotate((float)Math.toRadians(MOTION.rot + (var4.lyricsNewLook ? COLLAGE_TILT[var23 % COLLAGE_TILT.length] : 0.0F)));
                      var2.scale(var32, var32);
                      if (var10 && var11 > 0.02F) {
                         int var37 = Math.min(200, Math.round(var29 * (0.14F + 0.24F * var11)));
@@ -618,7 +618,7 @@ public final class CollagePopLyrics {
                CollagePopLyrics.CollageWord var18 = var2.words[var17];
                if (var18.revealed) {
                   float var19 = clamp(var18.revealAge / 0.18F, 0.0F, 1.0F);
-                  float var20 = evalPunchyPopScale(var19);
+                  float var20 = 1.0F;
                   float var21 = clamp(var19 / 0.35F, 0.0F, 1.0F);
                   int var22 = Math.round(var11 * var21 * 255.0F);
                   if (var22 >= 18) {
@@ -630,7 +630,9 @@ public final class CollagePopLyrics {
                      float var24 = var13 - var18.relY * var10 * 0.022F;
                      float var25 = var18.scale * var20 * var10 * var14 * 0.022F;
                      WORD_MAT.set(LINE_MAT);
-                     WORD_MAT.translate(var23, var24, 0.0F);
+                     MOTION.collage(var17, var18.revealAge, (float)Anim.seconds());
+                     WORD_MAT.translate(var23 + MOTION.dx * var2.fontH * var25, var24 - MOTION.dy * var2.fontH * var25, 0.0F);
+                     WORD_MAT.rotateZ((float)Math.toRadians(-MOTION.rot));
                      WORD_MAT.scale(var25, -var25, var25);
                      float var26 = -var18.rawEmW * 0.5F;
                      float var27 = -var2.fontH * 0.5F + var2.fontH * var18.yShift;
@@ -665,22 +667,6 @@ public final class CollagePopLyrics {
                }
             }
          }
-      }
-   }
-
-   private static float evalPunchyPopScale(float var0) {
-      if (var0 >= 1.0F) {
-         return 1.0F;
-      } else if (var0 < 0.62F) {
-         float var4 = var0 / 0.62F;
-         float var5 = 1.0F - var4;
-         float var6 = 1.0F - var5 * var5 * var5;
-         return 0.35F + 0.80999994F * var6;
-      } else {
-         float var1 = (var0 - 0.62F) / 0.38F;
-         float var2 = 1.0F - var1;
-         float var3 = 1.0F - var2 * var2;
-         return 1.16F - 0.15999997F * var3;
       }
    }
 

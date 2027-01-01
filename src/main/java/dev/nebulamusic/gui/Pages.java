@@ -918,11 +918,6 @@ final class Pages {
          }
       }
 
-      for (UiTheme var6 : UiTheme.values()) {
-         boolean var7 = ThemeRenderer.getTheme() == var6;
-         var2.add(new Ui.Button(var6.displayName, var6.description, () -> var7 ? "ACTIVE" : "PILIH", "themes", var7, () -> applyUiTheme(var6, var1)));
-      }
-
       var2.add(
             new Ui.Toggle(
                "nebula.opt.global_vanilla_theme",
@@ -949,14 +944,6 @@ final class Pages {
             )
          );
       var0.add(var2);
-      var0.add(new Ui.Custom(var0x -> 48.0F, (var0x, var1x, var2x, var3, var4, var5, var7x, var9x) -> {
-         UiTheme var10x = ThemeRenderer.getTheme();
-         ThemeRenderer.drawCard(var0x, var1x, var2x, var3, var4, 12.0F, false, var9x);
-         Gfx.circle(var0x, var1x + 18.0F, var2x + var4 / 2.0F, 6.0F, Col.alpha(ThemeRenderer.getAccent(), var9x));
-         Gfx.circle(var0x, var1x + 28.0F, var2x + var4 / 2.0F, 4.5F, Col.alpha(ThemeRenderer.getAccentSecondary(), var9x));
-         Gfx.text(var0x, "Active UI Theme: " + var10x.displayName, Ui.FB, var1x + 42.0F, var2x + 12.0F, 8.5F, Col.alpha(ThemeRenderer.getTextPrimary(), var9x));
-         Gfx.text(var0x, var10x.description, Ui.F, var1x + 42.0F, var2x + 25.0F, 6.2F, Col.alpha(ThemeRenderer.getTextMuted(), var9x));
-      }, null));
       var0.add(new Ui.Section("nebula.section.re_glass_custom"));
       var0.add(
          new Ui.Card()
@@ -1413,8 +1400,7 @@ final class Pages {
                   "nebula.kinetic.color.pastel",
                   "nebula.kinetic.color.rainbow",
                   "nebula.kinetic.color.neon_blink",
-                  "nebula.kinetic.color.neon_pulse",
-                  "nebula.kinetic.color.terminal"
+                  "nebula.kinetic.color.neon_pulse"
                },
                () -> c().kineticColorMode != null ? c().kineticColorMode.ordinal() : 0,
                var1x -> {
@@ -1556,7 +1542,8 @@ final class Pages {
    private static Ui.Widget styleSelector(NebulaHubScreen var0, boolean var1) {
       float var2 = var1 ? 33.0F : 24.0F;
       int var3 = (STYLE_KEYS.length + 2) / 3;
-      float var4 = var2 + 20.0F * var3 + 5.0F * Math.max(0, var3 - 1) + 4.0F;
+      float grid = var2 + 20.0F * var3 + 5.0F * Math.max(0, var3 - 1) + 4.0F;
+      float var4 = grid + LyricStylePreview.HEIGHT + 6.0F;
       return new Ui.Custom(
          var1x -> var4,
          (var3x, var4x, var5, var6, var7, var8, var10, var12) -> {
@@ -1672,6 +1659,8 @@ final class Pages {
                String var39 = Gfx.ellipsize(Ui.tr(STYLE_KEYS[var29]), Ui.FB, 7.0F, var33 - 8.0F);
                Gfx.textCentered(var3x, var39, Ui.FB, var34 + var33 * 0.5F, var35 + 6.5F - 0.3F, 7.0F, Col.alpha(var38, var12));
             }
+
+            LyricStylePreview.draw(var3x, var4x + 2.0F, var5 + grid + 2.0F, var6 - 4.0F, var13 % 6, var12);
          },
          (var3x, var5, var7, var8, var9, var10) -> {
             if (!Ui.inside(var3x, var5, var7, var8, var9, var10)) {

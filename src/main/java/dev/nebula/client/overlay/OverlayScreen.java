@@ -110,6 +110,12 @@ final class OverlayScreen extends Screen {
             }
             cy += 21;
         }
+        if (!OverlayWebPicker.url().isEmpty()) {
+            ui.text(ui.fit("Pilih file di browser.", w - 6), x, cy, Ui.DIM);
+            ui.text(ui.fit("Kalau gak kebuka,", w - 6), x, cy + 11, Ui.DIM);
+            ui.text(ui.fit("tempel link (sudah disalin).", w - 6), x, cy + 22, Ui.DIM);
+            cy += 34;
+        }
         cy += 6;
         String status = OverlayImporter.status();
         if (OverlayImporter.running()) status += " " + Math.round(OverlayImporter.progress() * 100) + "%";

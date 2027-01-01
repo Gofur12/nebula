@@ -410,7 +410,7 @@ public final class World3DLyrics {
                               float var103;
                               if (!((var103 = var76 * Anim.easeOutCubic(var54) * var55) < 0.02F)
                                  && !(
-                                    (var101 = var77.em * var77.wordScale[var104] * ((0.42F + 0.58F * Anim.easeOutBack(var54)) * var30 * var57) / var77.fontH)
+                                    (var101 = var77.em * var77.wordScale[var104] * ((0.85F + 0.15F * Anim.easeOutCubic(var54)) * var30 * var57) / var77.fontH)
                                        <= 1.0E-5F
                                  )) {
                                  float var58;
@@ -429,6 +429,8 @@ public final class World3DLyrics {
                                  float var106 = var58 <= 0.002F ? 0.0F : (var58 >= 0.995F ? 1.0F : EtherealLyricSync.clamp01(var58 * var105 - var60));
                                  WORD_MAT.set(LINE_MAT);
                                  WORD_MAT.translate(var77.wordX[var104], var77.wordY[var104] + var56, 0.0F);
+                                 long doorAt = var77.lineIndex >= 0 ? var77.lineStart + var104 * 110L : var77.revealAt[var104];
+                                 WORD_MAT.rotateY(LyricMotion.doorAngle(var104, (var8 - doorAt) / 1000.0F, (float)Anim.seconds()));
                                  WORD_MAT.scale(var101, -var101, var101);
                                  float var62 = -var77.wordRawW[var104] * 0.5F + var77.charRelX[var44];
                                  float var63 = -var77.fontH * 0.5F + var77.fontH * var77.yShift;

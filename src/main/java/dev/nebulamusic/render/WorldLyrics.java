@@ -83,7 +83,8 @@ public final class WorldLyrics {
    private static final Matrix4f TMP_DOTS_MAT = new Matrix4f();
    private static final Matrix4f TMP_SUB_MAT = new Matrix4f();
    private static final Matrix4f TMP_DRAW_MAT = new Matrix4f();
-   private static final float[] TMP_ANIM = new float[5];
+   private static final float[] TMP_ANIM = new float[6];
+   private static final LyricMotion MOTION = new LyricMotion();
 
    private WorldLyrics() {
    }
@@ -577,8 +578,8 @@ public final class WorldLyrics {
                            float var68 = var21.wsize[var60] * var34;
                            var0.method_22903();
                            var0.method_46416((var21.wx0[var60] + var32) * var58, -(var21.wy0[var60] + var66 + (float)var67) * var58, 0.0F);
-                           if (var21.wrot[var60] != 0.0F) {
-                              var0.method_22907(TMP_Q2.rotationZ(-var21.wrot[var60] * (float) (Math.PI / 180.0)));
+                           if (var21.wrot[var60] + var30[5] != 0.0F) {
+                              var0.method_22907(TMP_Q2.rotationZ(-(var21.wrot[var60] + var30[5]) * (float) (Math.PI / 180.0)));
                            }
 
                            float var69 = var58 * var68 / Fonts.height(var56);
@@ -893,6 +894,21 @@ public final class WorldLyrics {
          var16 *= 1.0F + 0.085F * var19 * var21;
       }
 
+      // gerak Floating: naik dari bawah + miring, lalu mundur mengecil saat keluar
+      float tilt = 0.0F;
+      if (var5.lyricsStyle == NebulaConfig.LyricsStyle.FLOATING) {
+         MOTION.floating(var1, (var3 - var11) * var6 / 1000.0F);
+         var15 += MOTION.dy;
+         var16 *= MOTION.sx;
+         tilt = MOTION.rot;
+         if (var0.exitAt >= 0L) {
+            float leave = LyricMotion.inOut((var3 - var0.exitAt - 55L * var1) * var6 / exitMs(var5));
+            var15 -= leave * 0.8F;
+            var16 *= 1.0F - 0.3F * leave;
+         }
+      }
+
+      TMP_ANIM[5] = tilt;
       TMP_ANIM[0] = var10;
       TMP_ANIM[1] = var14;
       TMP_ANIM[2] = var15;
