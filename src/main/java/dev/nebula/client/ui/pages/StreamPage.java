@@ -199,9 +199,9 @@ public final class StreamPage {
             cy = ui.section("Stream HUD", px, cy, pw);
             Class<?> configManager = Class.forName(CONFIG);
             Object config = call(configManager, null, "get");
-            String[] hudLabels = {"Chat HUD", "Floating 3D chat", "Follower notifications",
+            String[] hudLabels = {"Chat 3D (utama)", "Chat HUD", "Floating 3D chat", "Follower notifications",
                     "Like notifications", "Donation alert banner", "Donation timer", "Device ticker"};
-            String[] hudFields = {"streamChatHud", "streamFloatingChat3dEnabled", "streamFollowerToastEnabled",
+            String[] hudFields = {"enable3dChatBubbles", "streamChatHud", "streamFloatingChat3dEnabled", "streamFollowerToastEnabled",
                     "streamLikeNoticeEnabled", "streamAlertBanner", "streamTimerEnabled", "streamDeviceTickerEnabled"};
             if (pw >= 340) {
                 int half = (pw - 5) / 2;
