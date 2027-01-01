@@ -125,22 +125,38 @@ public final class NebulaHudBars {
     private static final int[] BASE = {0xFFCE438F, 0xFFAD654D, 0xFF7989AA};
     private static final int[] SHADE = {0xFF81305F, 0xFF703D38, 0xFF485672};
     private static final int[] HI = {0xFFFF9CCB, 0xFFF0B184, 0xFFC6D8F3};
+    private static int spriteColor(int type, char p, boolean filled) {
+        if (!filled) return 0xFF392D40;
+        return switch (p) {
+            case '#' -> 0xFF292333;
+            case 'h' -> HI[type];
+            case 's' -> SHADE[type];
+            case 'w' -> 0xFFE5D8C9;
+            default -> BASE[type];
+        };
+    }
+
     private static void pixelIcon(GuiGraphics g, int x, int y, int type, float amount) {
         String[] sprite = SPRITES[type];
+        // Batch adjacent same-colour pixels into one fill. Keep the original
+        // silhouette and half-icon boundary without per-pixel draw calls.
         for (int row = 0; row < sprite.length; row++) {
             String pixels = sprite[row];
-            for (int col = 0; col < Math.min(9, pixels.length()); col++) {
+            int limit = Math.min(9, pixels.length());
+            int col = 0;
+            while (col < limit) {
                 char p = pixels.charAt(col);
-                if (p == '.') continue;
+                if (p == '.') { col++; continue; }
                 boolean filled = amount >= 1f || (amount > 0 && col < 4);
-                int c = !filled ? 0xFF392D40 : switch (p) {
-                    case '#' -> 0xFF292333;
-                    case 'h' -> HI[type];
-                    case 's' -> SHADE[type];
-                    case 'w' -> 0xFFE5D8C9;
-                    default -> BASE[type];
-                };
-                g.fill(x + col, y + row, x + col + 1, y + row + 1, c);
+                int color = spriteColor(type, p, filled);
+                int end = col + 1;
+                while (end < limit && pixels.charAt(end) != '.') {
+                    boolean nextFilled = amount >= 1f || (amount > 0 && end < 4);
+                    if (spriteColor(type, pixels.charAt(end), nextFilled) != color) break;
+                    end++;
+                }
+                g.fill(x + col, y + row, x + end, y + row + 1, color);
+                col = end;
             }
         }
     }
