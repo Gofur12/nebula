@@ -796,11 +796,14 @@ public final class NebulaAutomation {
 
         if (farmWait>0) { farmWait--; return; }
         farmWait=2;
-        int r=Math.max(1,Math.min(12,cfg.farmRadius));
+        int r=Math.max(5,Math.min(20,cfg.farmRadius));
         double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
-            BlockPos pos=p.blockPosition().offset(dx,dy,dz); BlockState st=level.getBlockState(pos);
+            if (dx*dx+dz*dz>r*r) continue;
+            BlockPos pos=p.blockPosition().offset(dx,dy,dz);
+            if (!level.hasChunkAt(pos)) continue;
+            BlockState st=level.getBlockState(pos);
             if(!(st.getBlock() instanceof CropBlock crop)||!crop.isMaxAge(st)||seedFor(st)==null
                     || (cfg.farmCrops & farmCropBit(st)) == 0) continue;
             Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
