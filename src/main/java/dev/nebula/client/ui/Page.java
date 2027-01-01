@@ -43,9 +43,15 @@ public enum Page {
         this.implemented = implemented;
     }
 
+    /** Navigation excludes the retired PvP menu; retain its enum for old configs. */
+    public static Page[] visibleValues() {
+        return java.util.Arrays.stream(values()).filter(p -> p != PVP).toArray(Page[]::new);
+    }
+
     public static Page byName(String n) {
         try {
-            return valueOf(n);
+            Page page = valueOf(n);
+            return page == PVP ? MAIN_MENU : page;
         } catch (Exception e) {
             return MAIN_MENU;
         }
