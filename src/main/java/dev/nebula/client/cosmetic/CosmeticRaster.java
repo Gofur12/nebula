@@ -115,6 +115,10 @@ public final class CosmeticRaster {
         double[] b = {cyy, 0, syy, 0, 1, 0, -syy, 0, cyy};
         double[] c = {1, 0, 0, 0, cx, -sx, 0, sx, cx};
         double[] ab = mul3(a, b), R = mul3(ab, c);
+        // Match the world renderer's upside-down wing attachment.
+        if (cat == CosmeticCategory.SAYAP) {
+            R = mul3(R, new double[] {-1, 0, 0, 0, -1, 0, 0, 0, 1});
+        }
 
         float[] v = new float[12], uv = new float[8], r = new float[3];
         CosmeticMotion.update();
