@@ -11,6 +11,7 @@ public enum Page {
     ANIMATION_3D("3D Animation", "Punchy player animations", Icons.PLAYER, true),
     SOUNDIFY("Soundify", "Sound switches, volume and pitch", Icons.MUSIC, true),
     STREAM("Live Stream", "Live chat, song requests and stream alerts", Icons.GLOBE, true),
+    VISUAL("Visual", "Visual modules", Icons.EYE, true),
     RENDERER("Renderer", "Renderer and HUD preferences", Icons.EYE, true),
     CUSTOM_SKY("Custom Sky", "Original sky presets, PNG library and time gradients", Icons.EYE, true),
     NEBULA_SKY_3D("Nebula Sky 3D", "Five animated spherical nebula texture layers", Icons.EYE, true),
