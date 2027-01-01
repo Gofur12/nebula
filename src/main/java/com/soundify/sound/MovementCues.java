@@ -44,14 +44,24 @@ public final class MovementCues {
         if (stack.is(net.minecraft.tags.ItemTags.AXES)) return "metal_tool_select";
         return "default_select";
     }
-    private static boolean wearingArmor(LocalPlayer player) {
+    // Match Soundify's original primary armor order and material-specific events.
+    private static String armorCue(LocalPlayer player) {
         for (var slot : new net.minecraft.world.entity.EquipmentSlot[] {
-                net.minecraft.world.entity.EquipmentSlot.HEAD, net.minecraft.world.entity.EquipmentSlot.CHEST,
-                net.minecraft.world.entity.EquipmentSlot.LEGS, net.minecraft.world.entity.EquipmentSlot.FEET }) {
+                net.minecraft.world.entity.EquipmentSlot.FEET, net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.CHEST, net.minecraft.world.entity.EquipmentSlot.HEAD }) {
             var stack = player.getItemBySlot(slot);
-            if (!stack.isEmpty() && stack.getItem() != net.minecraft.world.item.Items.ELYTRA) return true;
+            if (stack.isEmpty() || stack.getItem() == net.minecraft.world.item.Items.ELYTRA) continue;
+            String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+            for (String material : new String[] {"leather", "chain", "iron", "gold", "diamond", "copper", "netherite"}) {
+                if (id.contains(material)) return "armor_" + material;
+            }
+            return null;
         }
-        return false;
+        return null;
+    }
+    private static void armorStep(LocalPlayer player) {
+        String cue = armorCue(player);
+        if (cue != null) SoundifyPlayback.movement(cue, player.isSprinting() ? 1.2F : 0.9F, 0.85F);
     }
     public static void tick(Minecraft client) {
         LocalPlayer player = client.player;
@@ -109,8 +119,8 @@ public final class MovementCues {
         boolean nextWater = player.isInWater();
         underwater = com.soundify.sound.audio.UnderwaterFadeState.update(player.isUnderWater());
         if (previous == player) {
-            if (nextSneak && !sneaking)
-                SoundifyPlayback.movement("sneak", 1.0F, 0.55F);
+            if (nextSneak != sneaking)
+                SoundifyPlayback.movement(nextSneak ? "sneak" : "stand", 1.0F, 0.3F);
             if (nextWater && !water && player.getDeltaMovement().lengthSqr() > 0.01)
                 SoundifyPlayback.movement("water_crawl", 1.0F, 0.45F);
         }
@@ -125,9 +135,8 @@ public final class MovementCues {
                 double stride = player.isSprinting() ? 0.80 : nextSneak ? 1.25 : 1.00;
                 if (stepDistance >= stride) {
                     stepDistance %= stride;
-                    SoundifyPlayback.movement("run", 1.0F, nextSneak ? 0.35F : 0.65F);
-                    if (wearingArmor(player))
-                        SoundifyPlayback.movement("nebula_armor_step", 1.0F, nextSneak ? 0.22F : 0.42F);
+                    if (armorCue(player) != null) armorStep(player);
+                    else if (player.isSprinting()) SoundifyPlayback.movement("run", 1.0F, 0.45F);
                 }
             } else if (distance >= 2.0) {
                 stepDistance = 0;
@@ -144,9 +153,9 @@ public final class MovementCues {
         if (!player.onGround() && !nextWater && !player.isFallFlying() && !player.isPassenger()) {
             if (!airborne) {
                 peak = player.getY();
-                if (previous == player && player.getDeltaMovement().y > 0.1 && wearingArmor(player)
+                if (previous == player && player.getDeltaMovement().y > 0.1 && armorCue(player) != null
                         && !player.isSpectator() && !player.getAbilities().flying)
-                    SoundifyPlayback.movement("nebula_armor_jump", 1.08F, 0.42F);
+                    armorStep(player);
             }
             peak = Math.max(peak, player.getY());
             airborne = true;
