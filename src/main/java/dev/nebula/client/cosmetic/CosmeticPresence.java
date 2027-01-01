@@ -60,7 +60,7 @@ public final class CosmeticPresence {
             .whenComplete((json,error)->{
                 try{
                     if(error!=null||json==null||!json.has("players"))return;
-                    Map<UUID,List<String>> result=new HashMap<>();
+                    Map<UUID,List<Remote>> result=new HashMap<>();
                     for(JsonElement el:json.getAsJsonArray("players")){
                         try{
                             JsonObject p=el.getAsJsonObject();UUID id=UUID.fromString(p.get("uuid").getAsString());
