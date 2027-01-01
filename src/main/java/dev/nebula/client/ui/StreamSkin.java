@@ -38,7 +38,15 @@ public final class StreamSkin {
     }
     public static void end() { UI.end(); Draw.alpha = 1f; }
     public static void reset() { opened = false; lastFrame = 0; Draw.alpha = 1f; }
-    public static void frame(GuiGraphics g) { UI.g = g; }
+    public static void frame(GuiGraphics g) {
+        // HUD/editor surfaces may render before the first bridge begin().
+        // Initialize the shared UI context before accessing panel/card settings.
+        if (UI.cfg == null || UI.theme == null) {
+            UI.begin(g, 0, 0, System.currentTimeMillis(), 0f);
+        } else {
+            UI.g = g;
+        }
+    }
 
     public static void panel(int x, int y, int w, int h, int r) {
         UI.panel(x, y, w, h, r);
