@@ -35,7 +35,7 @@ final class AutomationPage {
             ui.text(ui.fit("Status: " + NebulaAutomation.farmStatus(), pw - 6), px + 3, cy, Ui.DIM);
             cy += 14;
             cy = slider(ui, "auto:farm-radius", "Search radius around you", px, cy, pw,
-                    cfg.farmRadius, 5, 20, " blocks", v -> cfg.farmRadius = v);
+                    cfg.farmRadius, 5, 50, " blocks", v -> cfg.farmRadius = v);
             ui.text("Crops to harvest (tap to toggle)", px + 3, cy, Ui.DIM);
             cy += 14;
             String[] farmCropNames = {"Wheat", "Carrots", "Potatoes", "Beetroot"};
