@@ -35,7 +35,9 @@ import net.minecraft.world.phys.Vec3;
 public final class VisualEffects {
     public enum Kill {
         BLACK_HOLE("Black Hole", 60), ABDUCTION("Alien Abduction", 80), SUPERNOVA("Supernova", 45),
-        GALAXY("Galaxy Spiral", 70), DARK_PORTAL("Tentacle Portal", 90);
+        GALAXY("Galaxy Spiral", 70), DARK_PORTAL("Tentacle Portal", 90),
+        THUNDER("Petir Kosmik", 50), METEOR("Meteor Strike", 55), CRYSTAL("Penjara Kristal", 70),
+        SERPENT("Naga Void", 75);
 
         public final String label, id;
         final int life;
@@ -66,6 +68,7 @@ public final class VisualEffects {
     private record Body(Vec3 pos, double spin, double tilt, double scale, double stretch, double flail) {}
 
     private static final Identifier WHITE = Identifier.fromNamespaceAndPath("nebulaclient", "textures/fx/white.png");
+    private static Pen skin, stone, metal, plasma, streak;
     private static final Vec3 X = new Vec3(1, 0, 0), Y = new Vec3(0, 1, 0), Z = new Vec3(0, 0, 1);
     private static final Map<LivingEntity, Integer> targets = new HashMap<>();
     private static final List<KillFx> kills = new ArrayList<>();
@@ -168,6 +171,32 @@ public final class VisualEffects {
                         -70 * pull + shake, 1 - 0.5 * pull, 1, coil);
             }
         }
+        double a = Math.min(1, age / 20.0);
+        switch (k.type) {
+            case THUNDER -> {
+                if (age >= 38) return null;
+                return new Body(p.add(Math.sin(age * 9) * 0.07, a * 0.7, Math.cos(age * 7) * 0.07),
+                        Math.sin(age * 5) * 25, Math.sin(age * 6) * 15, 1, 1, 1);
+            }
+            case METEOR -> {
+                if (age >= 45) return null;
+                double f = Math.max(0, age - 20) / 25.0;
+                return new Body(p.add(-f * 1.5, Math.sin(f * Math.PI) * 2.4, 0), f * 500, f * 400, 1, 1,
+                        age < 20 ? 0.4 : 1);
+            }
+            case CRYSTAL -> {
+                if (age >= 55) return null;
+                double still = Math.min(1, age / 30.0);
+                return new Body(p.add(0, still * 0.5, 0), still * 40, 0, 1, 1, 1 - still);
+            }
+            case SERPENT -> {
+                if (age >= 65) return null;
+                double down = Math.max(0, (age - 45) / 20.0);
+                return new Body(p.add(0, Math.min(1, age / 30.0) * 0.8 - down * down * 2.4, 0), age * 6,
+                        down * 50, 1 - 0.6 * down, 1, 1 - down);
+            }
+            default -> { }
+        }
         return null;
     }
 
@@ -211,7 +240,8 @@ public final class VisualEffects {
         SoundEvent event = switch (kill) {
             case BLACK_HOLE, DARK_PORTAL -> SoundEvents.PORTAL_TRAVEL;
             case ABDUCTION, GALAXY -> SoundEvents.BEACON_ACTIVATE;
-            case SUPERNOVA -> SoundEvents.LIGHTNING_BOLT_THUNDER;
+            case SUPERNOVA, THUNDER, METEOR -> SoundEvents.LIGHTNING_BOLT_THUNDER;
+            case CRYSTAL, SERPENT -> SoundEvents.BEACON_ACTIVATE;
         };
         float volume = event == SoundEvents.PORTAL_TRAVEL ? 0.15f : 0.5f;
         client.level.playLocalSound(p.x, p.y, p.z, event, SoundSource.PLAYERS, volume, 1.5f, false);
@@ -225,6 +255,11 @@ public final class VisualEffects {
         Pen glow = new Pen(ctx, cam, RenderTypes.entityTranslucentEmissive(WHITE));
         Pen solid = new Pen(ctx, cam, RenderTypes.entityTranslucent(WHITE));
 
+        skin = new Pen(ctx, cam, RenderTypes.entityTranslucent(texture("skin")));
+        stone = new Pen(ctx, cam, RenderTypes.entityTranslucent(texture("stone")));
+        metal = new Pen(ctx, cam, RenderTypes.entityTranslucent(texture("metal")));
+        plasma = new Pen(ctx, cam, RenderTypes.entityTranslucentEmissive(texture("plasma")));
+        streak = new Pen(ctx, cam, RenderTypes.entityTranslucentEmissive(texture("streak")));
         for (KillFx k : kills) {
             float age = ticks - k.start + partial;
             float t = Math.min(1, age / k.type.life);
@@ -341,6 +376,10 @@ public final class VisualEffects {
         }
     }
 
+    private static Identifier texture(String name) {
+        return Identifier.fromNamespaceAndPath("nebulaclient", "textures/fx/" + name + ".png");
+    }
+
     private static void drawKill(KillFx k, float age, float t, float fade, Vec3 cam, Pen glow, Pen solid) {
         Vec3 base = k.pos.add(0, 0.05, 0), mid = k.pos.add(0, 1.1, 0);
         double grow = Math.min(1, age / 8.0), spin = age * 0.18, full = Math.PI * 2;
@@ -357,10 +396,12 @@ public final class VisualEffects {
                     Vec3 up = Y.lerp(toHole, suck).normalize();
                     // spageti: badan memanjang ke arah lubang hitam
                 }
-                for (int i = 0; i < 3; i++) {
-                    solid.torus(mid, X, Z.add(0, 0.28, 0).normalize(), (0.9 + i * 0.45) * grow * fade,
-                            0.09 - i * 0.02, i == 0 ? 0xFFFFC070 : i == 1 ? 0xFFE0508A : 0xFF7040D0);
+                int[] gas = {0xFFFFE0B0, 0xFFFF9050, 0xE0E0508A, 0xC0A040E0, 0x906040D0};
+                for (int i = 0; i < 5; i++) {
+                    streak.torus(mid, X, Z.add(0, 0.28, 0).normalize(), (0.85 + i * 0.3) * grow * fade,
+                            0.15 - i * 0.02, gas[i]);
                 }
+                streak.torus(mid, side, top, 0.62 * grow * fade, 0.04, 0xFFFFE8C0);
                 double r = 0.5 * grow * fade;
                 solid.ring(mid, side, top, 0, r, 0, full, 40, 0xFF000000, 0xFF000000);
                 glow.ring(mid, side, top, r, r * 1.08, 0, full, 48, alpha(0xFFFFF4E0, fade), alpha(0xFFFFB060, fade));
@@ -381,7 +422,7 @@ public final class VisualEffects {
                 for (int i = 0; i < 18; i++) {
                     double life = (age * 0.025 + i * 0.137) % 1, d = 2.6 * (1 - life), a = i * 2.4 + life * 7;
                     Vec3 rock = mid.add(Math.cos(a) * d, Math.sin(i * 5) * d * 0.3, Math.sin(a) * d);
-                    solid.ball(rock, 0.11 * (1 - life * 0.6) * fade, 4, 5, a * 2, 0xFF8A6A9A);
+                    stone.ball(rock, 0.15 * (1 - life * 0.6) * fade, 4, 5, a * 2, 0xFF8A6A9A);
                 }
             }
             case ABDUCTION -> {
@@ -395,7 +436,7 @@ public final class VisualEffects {
                 glow.tube(base, u, 1.15 * grow, 0.45, alpha(0x208CFF6A, fade), alpha(0x90C8FFB0, fade));
                 glow.tube(base, u, 0.6 * grow, 0.2, alpha(0x188CFF6A, fade), alpha(0x70FFFFFF, fade));
                 // lambung piring: profil {radius, tinggi} diputar
-                solid.lathe(u, new double[][] {{0.05, -0.28}, {0.45, -0.24}, {0.6, -0.14}, {1.5, -0.04},
+                metal.lathe(u, new double[][] {{0.05, -0.28}, {0.45, -0.24}, {0.6, -0.14}, {1.5, -0.04},
                         {1.55, 0.03}, {1.45, 0.08}, {0.75, 0.24}, {0.55, 0.3}}, 28, spin * 0.3, 0xFF9AA8C0);
                 solid.ring(u.add(0, 0.085, 0), X, Z, 1.0, 1.15, 0, full, 28, 0xFF3A4260, 0xFF3A4260);
                 // alien di dalam kubah
@@ -430,7 +471,9 @@ public final class VisualEffects {
                 } else {
                     solid.torus(mid, X, Z, 3.2 * (1 - Math.pow(1 - boom, 3)), 0.14 * (1 - boom), 0xFFFF8A40);
                 double r = 4 * (1 - Math.pow(1 - boom, 3));
-                solid.ball(mid, 0.55 * (1 - boom), 10, 16, spin, 0xFFFFF0C0);
+                plasma.ball(mid, 0.75 * (1 - boom), 10, 16, spin, 0xFFFFB040);
+                    solid.torus(mid, X, Y, 2.5 * (1 - Math.pow(1 - boom, 3)), 0.09 * (1 - boom), 0xFFFFD090);
+                    glow.ball(mid, 3.0 * boom, 10, 16, -spin * 0.1, alpha(0x30A040E0, (float) (1 - boom)));
                 glow.ball(mid, 0.8 * (1 - boom), 10, 16, 0, alpha(0x90FFB040, 1 - boom));
                 glow.ball(mid, r * 0.55, 10, 18, spin * 0.2, alpha(0x40FF5A2F, 1 - boom));
                 for (Vec3[] p : new Vec3[][] {{X, Z}, {X, Y}, {Z, Y}}) {
@@ -440,7 +483,7 @@ public final class VisualEffects {
                     double y = 1 - 2 * (i + 0.5) / 26, h = Math.sqrt(1 - y * y), a = i * 2.39996;
                     Vec3 dir = new Vec3(Math.cos(a) * h, y, Math.sin(a) * h);
                     Vec3 rock = mid.add(dir.scale(r * (0.6 + (i % 5) * 0.1)));
-                    solid.ball(rock, 0.13 * (1 - boom), 4, 5, age * 0.4 + i, i % 3 == 0 ? 0xFFFF8A40 : 0xFF6A5060);
+                    stone.ball(rock, 0.19 * (1 - boom), 4, 5, age * 0.4 + i, i % 3 == 0 ? 0xFFFF8A40 : 0xFF6A5060);
                     glow.tube(rock.subtract(dir.scale(0.8 * (1 - boom))), rock, 0.005, 0.07,
                             0x00FF6020, alpha(0xC0FFC060, 1 - boom));
                 }
@@ -456,32 +499,131 @@ public final class VisualEffects {
                     solid.torus(mid, X, Z.add(0, Math.sin(spin * 0.3 + i * 2.1) * 0.6, 0).normalize(),
                             (0.9 + i * 0.65) * grow * fade, 0.018, 0xFF6050A0);
                 }
-                solid.ball(mid, 0.2 * grow * fade, 10, 14, spin, 0xFFFFF2C0);
+                plasma.ball(mid, 0.3 * grow * fade, 10, 14, spin, 0xFFFFF2C0);
                 glow.ball(mid, 0.38 * grow * fade, 10, 14, 0, alpha(0x70FFC070, fade));
                 for (int arm = 0; arm < 4; arm++) {
-                    for (int i = 0; i < 55; i++) {
-                        double d = i / 55.0, a = arm * full / 4 + d * 4.5 - spin * 0.7 + Math.sin(i * 7.3) * 0.18;
+                    for (int i = 0; i < 110; i++) {
+                        double d = i / 110.0, a = arm * full / 4 + d * 4.5 - spin * 0.7 + Math.sin(i * 7.3) * 0.18;
                         Vec3 p = mid.add(Math.cos(a) * d * 2.5 * grow, Math.sin(i * 3.7) * 0.14 * (1 - d),
                                 Math.sin(a) * d * 2.5 * grow);
                         glow.star(p, cam, 0.03 + 0.07 * Math.abs(Math.sin(i * 12.9)) * (1 - d * 0.5),
-                                alpha(i < 18 ? 0xFFFFD0F0 : i < 36 ? 0xFFB070FF : 0xFF40B8FF, fade));
+                                alpha(i < 36 ? 0xFFFFD0F0 : i < 72 ? 0xFFB070FF : 0xFF40B8FF, fade));
                     }
                 }
                 int[] planet = {0xFFD0785A, 0xFF4A90E0, 0xFFE0C080};
                 for (int i = 0; i < 3; i++) {
                     double a = spin * (0.9 - i * 0.2) + i * 2.1, d = (0.9 + i * 0.65) * grow;
                     Vec3 p = mid.add(Math.cos(a) * d, Math.sin(a + i) * 0.35, Math.sin(a) * d);
-                    solid.ball(p, (0.12 + i * 0.04) * fade, 8, 12, spin, planet[i]);
+                    stone.ball(p, (0.17 + i * 0.05) * fade, 8, 12, spin, planet[i]);
                     if (i == 2) {
                         glow.ring(p, X, Z.add(0, 0.4, 0).normalize(), 0.27, 0.4, 0, full, 24,
                                 alpha(0xC0FFE0A0, fade), alpha(0x40C09060, fade));
                     }
                 }
             }
+            case THUNDER -> {
+                Vec3 sky = k.pos.add(0, 4.6, 0);
+                for (int i = 0; i < 16; i++) {
+                    double a = i * 2.4 + spin * 0.1, d = (i % 4) * 0.42;
+                    solid.ball(sky.add(Math.cos(a) * d, Math.sin(i * 7) * 0.18, Math.sin(a) * d),
+                            (0.55 - d * 0.18) * grow * fade, 6, 10, i, i % 2 == 0 ? 0xFF2A2048 : 0xFF463868);
+                }
+                if (age > 8 && age < 42 && (int) (age / 3) % 3 != 2) {
+                    int seed = (int) (age / 3);
+                    for (int n = 0; n < 3; n++) {
+                        Vec3 prev = sky.add((n - 1) * 0.6, -0.2, 0);
+                        for (int j = 1; j <= 9; j++) {
+                            double d = j / 9.0, jag = j == 9 ? 0 : 0.35;
+                            Vec3 next = sky.lerp(mid, d).add(Math.sin(seed * 31 + j * 13 + n * 7) * jag, 0,
+                                    Math.cos(seed * 17 + j * 29 + n * 3) * jag);
+                            solid.flesh(prev, next, 0.045, 0.035, 0xFFF4F0FF);
+                            glow.tube(prev, next, 0.16, 0.14, 0x708A60FF, 0x708A60FF);
+                            if (j % 3 == 0) {
+                                glow.tube(next, next.add(Math.sin(j + seed) * 0.8, -0.5, Math.cos(j * n) * 0.8),
+                                        0.05, 0.002, 0xC0B0A0FF, 0x00B0A0FF);
+                            }
+                            prev = next;
+                        }
+                    }
+                    glow.ball(mid, 0.55, 8, 12, spin, 0x508AC0FF);
+                    for (int i = 0; i < 2; i++) {
+                        double r = (age % 3 + i * 1.5) * 0.5;
+                        solid.torus(base, X, Z, r, 0.035, 0xFFA890FF);
+                    }
+                }
+            }
+            case METEOR -> {
+                if (age < 20) {
+                    double f = age / 20.0;
+                    Vec3 rock = k.pos.add(new Vec3(4, 7, 0).scale(1 - f * f)).add(0, 0.5, 0);
+                    solid.ball(rock, 0.65, 5, 8, age * 0.4, 0xFF6A4038);
+                    for (int i = 0; i < 14; i++) {
+                        Vec3 tail = rock.add(0.16 * i, 0.28 * i, Math.sin(i + age) * 0.08);
+                        glow.ball(tail, 0.75 - i * 0.045, 6, 9, i, alpha(i < 5 ? 0xC0FFD060 : 0x80FF5020, 1 - i / 14f));
+                    }
+                } else {
+                    double f = Math.min(1, (age - 20) / 25.0), out = 1 - Math.pow(1 - f, 3);
+                    solid.torus(base, X, Z, 1.3, 0.22 * fade, 0xFF4A3028);
+                    glow.torus(base, X, Z, 0.4 + out * 3.5, 0.12 * (1 - f), 0xC0FF8030);
+                    glow.ball(mid, out * 1.8, 10, 16, 0, alpha(0x90FFA040, (float) (1 - f)));
+                    for (int i = 0; i < 30; i++) {
+                        double a = i * 2.4, d = out * (1 + (i % 5) * 0.5);
+                        Vec3 bit = k.pos.add(Math.cos(a) * d, Math.sin(f * Math.PI) * (0.5 + i % 4 * 0.5), Math.sin(a) * d);
+                        solid.box(bit, 0.18 * fade, 0.14 * fade, 0.18 * fade, i % 3 == 0 ? 0xFFFF8030 : 0xFF5A4038);
+                    }
+                }
+            }
+            case CRYSTAL -> {
+                double rise = Math.min(1, age / 22.0), boom = Math.max(0, (age - 55) / 15.0);
+                for (int i = 0; i < 18; i++) {
+                    double a = i * full / 9 + (i / 9) * 0.35, far = i < 9 ? 1.15 : 0.75;
+                    Vec3 foot = k.pos.add(Math.cos(a) * far, 0, Math.sin(a) * far);
+                    double high = (i < 9 ? 2.3 : 1.2) * rise * (0.75 + 0.25 * Math.sin(i * 5));
+                    Vec3 tip = foot.add(-Math.cos(a) * far * 0.65, high, -Math.sin(a) * far * 0.65);
+                    Vec3 fly = new Vec3(Math.cos(a), 0.8, Math.sin(a)).scale(boom * 3);
+                    Vec3 waist = foot.lerp(tip, 0.65);
+                    int color = i % 2 == 0 ? 0xFF8A4AE0 : 0xFF40C0D8;
+                    solid.flesh(foot.add(fly), waist.add(fly), 0.12 * (1 - boom), 0.2 * (1 - boom), color);
+                    solid.flesh(waist.add(fly), tip.add(fly), 0.2 * (1 - boom), 0.001, color);
+                }
+                solid.torus(base, X, Z, 1.35 * rise, 0.04 * fade, 0xFFB070FF);
+                glow.ball(mid, 0.9 * rise * (1 - boom), 10, 16, spin * 0.2, 0x3070E0FF);
+            }
+            case SERPENT -> {
+                double rise = Math.min(1, age / 40.0), down = Math.max(0, (age - 45) / 20.0);
+                Vec3 prev = null;
+                for (int j = 0; j <= 60; j++) {
+                    double d = j / 60.0 * rise, a = d * full * 3 + spin * 0.6;
+                    double r = (1.25 - 0.55 * d) * (1 - 0.5 * down);
+                    Vec3 next = k.pos.add(Math.cos(a) * r, d * 2.8 * (1 - down * down), Math.sin(a) * r);
+                    if (prev != null) {
+                        double thick = (0.06 + 0.2 * j / 60.0) * fade;
+                        solid.flesh(prev, next, thick, thick, j % 4 < 2 ? 0xFF3A2080 : 0xFF6030B0);
+                        if (j % 3 == 0) {
+                            solid.flesh(next, next.add(0, thick * 2.6, 0), thick * 0.4, 0.001, 0xFF40E0D0);
+                        }
+                    }
+                    prev = next;
+                }
+                if (prev != null) {
+                    Vec3 ahead = k.pos.add(0, prev.y - k.pos.y, 0).subtract(prev).normalize();
+                    Vec3 across = ahead.cross(Y).normalize();
+                    solid.ball(prev, 0.34 * fade, 8, 12, 0, 0xFF5028A0);
+                    solid.flesh(prev, prev.add(ahead.scale(0.6)).add(0, 0.14, 0), 0.24 * fade, 0.07 * fade, 0xFF6030B0);
+                    solid.flesh(prev, prev.add(ahead.scale(0.5)).add(0, -0.3, 0), 0.16 * fade, 0.04 * fade, 0xFF281458);
+                    for (int e = -1; e <= 1; e += 2) {
+                        Vec3 eye = prev.add(ahead.scale(0.22)).add(across.scale(e * 0.24)).add(0, 0.16, 0);
+                        solid.ball(eye, 0.09 * fade, 6, 8, 0, 0xFF60FFE0);
+                        solid.flesh(eye, eye.subtract(ahead.scale(0.5)).add(0, 0.45, 0), 0.07 * fade, 0.001, 0xFFE8E0FF);
+                    }
+                }
+                glow.torus(base, X, Z, 1.4 * grow, 0.06 * fade, 0xB08050FF);
+            }
             case DARK_PORTAL -> {
                 // tahap: buka (0-15), tentakel keluar (12-28), melilit (28-45), seret (45-70), pecah (70-90)
                 double open = Math.max(0, Math.min(1, Math.min(age / 15.0, (90 - age) / 10.0)));
-                double reach = Math.max(0, Math.min(1, (age - 12) / 16.0));
+                double peek = Math.max(0, Math.min(1, (age - 8) / 14.0)), strike = Math.max(0, Math.min(1, (age - 24) / 5.0));
+                double reach = peek * (0.6 + 0.4 * strike);
                 double coil = Math.max(0, Math.min(1, (age - 28) / 17.0));
                 double drag = Math.max(0, Math.min(1, (age - 45) / 25.0));
                 double pull = drag * drag;
@@ -493,10 +635,34 @@ public final class VisualEffects {
                 for (int i = 0; i < 22; i++) {
                     double a = i * full / 22 + spin * 0.2;
                     Vec3 out = across.scale(Math.cos(a)).add(Y.scale(Math.sin(a)));
-                    solid.box(gate.add(out.scale(r * 1.05)), 0.24 * open, 0.24 * open, 0.24 * open,
+                    stone.box(gate.add(out.scale(r * 1.05)), 0.24 * open, 0.24 * open, 0.24 * open,
                             i % 2 == 0 ? 0xFF3A1020 : 0xFF801830);
                     Vec3 bolt = gate.add(out.scale(r * (1.5 + 0.25 * Math.sin(age * 1.9 + i * 5))));
                     glow.tube(gate.add(out.scale(r)), bolt, 0.035, 0.002, 0xFFFF3050, 0x00FF0040);
+                }
+                // retakan tanah di bawah portal
+                Vec3 floor = k.pos.add(k.dir.scale(2.4)).add(0, 0.03, 0);
+                for (int i = 0; i < 9; i++) {
+                    Vec3 prev = floor;
+                    for (int j = 1; j <= 5; j++) {
+                        double a = i * 0.7 + Math.sin(i * 9 + j * 5) * 0.5;
+                        Vec3 next = floor.add(Math.cos(a) * j * 0.38 * open, 0, Math.sin(a) * j * 0.38 * open);
+                        glow.tube(prev, next, 0.04 * (1 - j / 7.0), 0.03 * (1 - j / 7.0), 0xFFFF2858, 0xC0FF2858);
+                        prev = next;
+                    }
+                }
+                // dua tentakel samping menggeliat
+                for (int e = -1; e <= 1; e += 2) {
+                    Vec3 prev = gate.add(across.scale(e * 0.6)).add(0, -0.6, 0);
+                    for (int j = 1; j <= 18; j++) {
+                        double d = j / 18.0;
+                        Vec3 next = gate.add(across.scale(e * (0.6 + Math.sin(d * 2.6) * 1.3)))
+                                .add(k.dir.scale(-d * 1.8 * peek))
+                                .add(0, -0.6 + d * 1.6 + Math.sin(age * 0.2 + d * 6 + e) * 0.35 * d, 0);
+                        double thick = 0.17 * (1.1 - d) * open;
+                        skin.flesh(prev, next, thick * 1.08, thick, 0xFF902048);
+                        prev = next;
+                    }
                 }
                 Vec3 victim = k.pos.add(k.dir.scale(2.6 * pull)).add(0, 0.6 * coil + 0.3 * pull, 0);
                 if (age < 70) {
@@ -506,11 +672,12 @@ public final class VisualEffects {
                     Vec3 prev = gate;
                     for (int j = 1; j <= 28; j++) {
                         double d = j / 28.0 * reach;
-                        Vec3 next = gate.lerp(waist.add(k.dir.scale(0.45)), d)
+                        Vec3 idle = gate.add(k.dir.scale(-1.5)).add(across.scale(Math.sin(age * 0.18) * 0.8)).add(0, 0.9, 0);
+                        Vec3 next = gate.lerp(idle.lerp(waist.add(k.dir.scale(0.45)), strike), d)
                                 .add(across.scale(Math.sin(d * 7 - age * 0.25) * 0.45 * Math.sin(d * Math.PI)))
                                 .add(0, Math.sin(d * Math.PI) * 0.7, 0);
                         double thick = 0.24 - 0.15 * d;
-                        solid.flesh(prev, next, thick * 1.06, thick, j % 3 == 0 ? 0xFF7A1430 : 0xFFA82042);
+                        skin.flesh(prev, next, thick * 1.06, thick, j % 3 == 0 ? 0xFF7A1430 : 0xFFA82042);
                         solid.ball(next.add(0, -thick, 0), thick * 0.38, 4, 7, 0, 0xFFF090A0);
                         prev = next;
                     }
@@ -519,7 +686,7 @@ public final class VisualEffects {
                         double d = j / 48.0, a = d * full * 3 + spin * 0.3;
                         double wide = (0.48 - 0.08 * Math.sin(d * Math.PI)) * size;
                         Vec3 next = victim.add(Math.cos(a) * wide, (0.25 + d * 1.15) * size, Math.sin(a) * wide);
-                        if (j > 1) solid.flesh(prev, next, 0.085 * size, 0.08 * size, j % 4 == 0 ? 0xFF7A1430 : 0xFFB82848);
+                        if (j > 1) skin.flesh(prev, next, 0.085 * size, 0.08 * size, j % 4 == 0 ? 0xFF7A1430 : 0xFFB82848);
                         prev = next;
                     }
                 } else {
@@ -543,16 +710,16 @@ public final class VisualEffects {
     private record Pen(WorldRenderContext ctx, Vec3 cam, RenderType type) {
         /** Quad dua sisi; a-b memakai c1, c-d memakai c2. */
         void quad(Vec3 a, Vec3 b, Vec3 c, Vec3 d, int c1, int c2) {
-            vertex(a, c1); vertex(b, c1); vertex(c, c2); vertex(d, c2);
-            vertex(d, c2); vertex(c, c2); vertex(b, c1); vertex(a, c1);
+            vertex(a, c1, 0, 0); vertex(b, c1, 1, 0); vertex(c, c2, 1, 1); vertex(d, c2, 0, 1);
+            vertex(d, c2, 0, 1); vertex(c, c2, 1, 1); vertex(b, c1, 1, 0); vertex(a, c1, 0, 0);
         }
 
-        void vertex(Vec3 p, int color) {
+        void vertex(Vec3 p, int color, float texU, float texV) {
             ctx.consumers().getBuffer(type)
                     .addVertex(ctx.matrices().last().pose(),
                             (float) (p.x - cam.x), (float) (p.y - cam.y), (float) (p.z - cam.z))
                     .setColor(color)
-                    .setUv(0.5f, 0.5f)
+                    .setUv(texU, texV)
                     .setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(0xF000F0)
                     .setNormal(ctx.matrices().last(), 0, 1, 0);
