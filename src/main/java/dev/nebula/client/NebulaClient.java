@@ -72,6 +72,7 @@ public final class NebulaClient implements ClientModInitializer {
         CyberspaceAtmosphereRenderer.initialize();
         OreScannerRenderer.initialize();
         dev.nebula.client.cosmetic.CosmeticManager.initialize();
+        dev.nebula.client.cosmetic.CosmeticPresence.initialize();
         dev.nebula.client.overlay.OverlayManager.initialize();
         dev.nebula.client.visual.VisualEffects.init();
         installMusicPages();
