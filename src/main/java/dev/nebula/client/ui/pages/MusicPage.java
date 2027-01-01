@@ -126,6 +126,11 @@ public final class MusicPage {
     private static void bigPlayer(Ui ui, UiState st, Object player, int x, int y, int w, int h)
             throws ReflectiveOperationException {
         ui.card(x, y, w, h, 14, true);
+        // Keep the player surface tied to the active Nebula theme and glass setting.
+        if (ui.cfg.liquidGlass) {
+            Draw.glassOutline(ui.g, x + 2, y + 2, w - 4, h - 4, ui.shapeRadius(12),
+                    Draw.argb(ui.theme.accent2(), 0.32f));
+        }
         Object track = call(PLAYER, player, "activeTrack");
         int cover = Math.max(32, Math.min(w - 20, h - 118));
         int cy = y + 8;
@@ -153,6 +158,10 @@ public final class MusicPage {
     private static void miniPlayer(Ui ui, UiState st, Object player, int x, int y, int w, int h)
             throws ReflectiveOperationException {
         ui.card(x, y, w, h, 20, true);
+        if (ui.cfg.liquidGlass) {
+            Draw.glassOutline(ui.g, x + 2, y + 2, w - 4, h - 4, ui.shapeRadius(16),
+                    Draw.argb(ui.theme.accent2(), 0.32f));
+        }
         Object track = call(PLAYER, player, "activeTrack");
         int cover = h - 16;
         cover(ui, player, track, x + 8, y + 4, cover);
