@@ -19,7 +19,7 @@ public final class PortraitLayout extends Layout {
     private static final int HEADER_H = 46;
     private static final int SPACING = 64;
 
-    private final Page[] pages = Page.values();
+    private final Page[] pages = Page.visibleValues();
 
     // carousel drag state
     private boolean carDrag, carMoved;
@@ -201,7 +201,7 @@ public final class PortraitLayout extends Layout {
 
     private Page adjacentPage(Page current, int direction) {
         int count = pages.length - 1; // keep the launcher out of the module cycle
-        int index = Math.max(0, current.ordinal() - 1);
+        int index = Math.max(0, java.util.Arrays.asList(pages).indexOf(current) - 1);
         return pages[1 + Math.floorMod(index + direction, count)];
     }
 
@@ -298,7 +298,7 @@ public final class PortraitLayout extends Layout {
         }
         int viewW = W - 16;
         float maxOff = Math.max(0, total - viewW);
-        int cur = st.page.ordinal();
+        int cur = Math.max(0, java.util.Arrays.asList(pages).indexOf(st.page));
         float centerTarget = xs[cur] + (ui.tw(all[cur].title) + 18) / 2f - viewW / 2f;
         float target = Math.max(0, Math.min(maxOff, centerTarget));
         double wheel = ui.takeWheel(8, y, viewW, h);
