@@ -18,12 +18,13 @@ public final class CosmeticPresence {
     private static final String BASE="https://zoynebulav1.zoyynebula.workers.dev";
     private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private static final AtomicBoolean BUSY=new AtomicBoolean();
-    private static volatile Map<UUID,List<String>> remote=Map.of();
+    private static volatile Map<UUID,List<Remote>> remote=Map.of();
     private static String session="";
     private static long next;
     private CosmeticPresence(){}
     public static void initialize(){ClientTickEvents.END_CLIENT_TICK.register(CosmeticPresence::tick);}
-    public static List<String> ids(UUID id){return remote.getOrDefault(id,List.of());}
+    public record Remote(String id, CosmeticTransform transform) {}
+    public static List<Remote> entries(UUID id){return remote.getOrDefault(id,List.of());}
     private static String hash(String s){
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));}
         catch(Exception e){throw new IllegalStateException(e);}
@@ -49,7 +50,7 @@ public final class CosmeticPresence {
         JsonArray cosmetics=new JsonArray();
         for(var cat:CosmeticCategory.values()){
             var m=CosmeticManager.enabledModel(cat);
-            if(m!=null){JsonObject item=new JsonObject();item.addProperty("id",m.id());cosmetics.add(item);}
+            if(m!=null){JsonObject item=new JsonObject();item.addProperty("id",m.id());item.add("transform",new Gson().toJsonTree(CosmeticManager.transformOf(m.id())));cosmetics.add(item);}
         }
         JsonArray uuids=new JsonArray();
         for(var p:mc.level.players())if(!p.getUUID().equals(self)&&uuids.size()<100)uuids.add(p.getUUID().toString());
@@ -63,8 +64,14 @@ public final class CosmeticPresence {
                     for(JsonElement el:json.getAsJsonArray("players")){
                         try{
                             JsonObject p=el.getAsJsonObject();UUID id=UUID.fromString(p.get("uuid").getAsString());
-                            List<String> ids=new ArrayList<>();
-                            for(JsonElement item:p.getAsJsonArray("cosmetics"))ids.add(item.getAsJsonObject().get("id").getAsString());
+                            List<Remote> ids=new ArrayList<>();
+                            for(JsonElement item:p.getAsJsonArray("cosmetics")){
+                                JsonObject obj=item.getAsJsonObject();
+                                String name=obj.get("id").getAsString();
+                                CosmeticTransform t=obj.has("transform")?new Gson().fromJson(obj.get("transform"),CosmeticTransform.class):null;
+                                if(t!=null)t.sanitize(1f);
+                                ids.add(new Remote(name,t));
+                            }
                             result.put(id,List.copyOf(ids));
                         }catch(RuntimeException ignored){}
                     }
