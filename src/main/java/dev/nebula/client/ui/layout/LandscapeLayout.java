@@ -17,7 +17,7 @@ public final class LandscapeLayout extends Layout {
     public static final int H = 400;
     private static final int SIDE_W = 146;
 
-    private final Page[] pages = Page.values();
+    private final Page[] pages = Page.visibleValues();
 
     @Override public int width() { return W; }
 
@@ -41,7 +41,7 @@ public final class LandscapeLayout extends Layout {
         double horizontal = ui.takeHorizontalWheel(0, 0, W, H);
         if (horizontal != 0) {
             int count = pages.length - 1;
-            int index = Math.max(0, st.page.ordinal() - 1);
+            int index = Math.max(0, java.util.Arrays.asList(pages).indexOf(st.page) - 1);
             st.page = pages[1 + Math.floorMod(index + (horizontal > 0 ? 1 : -1), count)];
         }
 
