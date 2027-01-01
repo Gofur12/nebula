@@ -27,7 +27,7 @@ public final class Pages {
             case SOUNDIFY -> SoundifyPage.render(ui, st, x, y, w, h);
             case MUSIC -> MusicPage.render(ui, st, x, y, w, h);
             case STREAM -> StreamPage.render(ui, st, x, y, w, h);
-            case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO, PVP -> ModulePage.render(ui, st, page, x, y, w, h);
+            case RENDERER, COMBAT, MOVEMENT, PLAYER, AUTOMATION, MACRO -> ModulePage.render(ui, st, page, x, y, w, h);
             case PERFORMANCE -> PerformancePage.render(ui, st, x, y, w, h);
             case COSMETIC -> CosmeticEditorPage.render(ui, st, x, y, w, h);
             case CYBERSPACE -> CyberspacePage.render(ui, st, x, y, w, h);
@@ -40,6 +40,7 @@ public final class Pages {
             case KEYBIND -> keybind(ui, st, x, y, w, h);
             case PREMIUM_LICENSE -> PremiumLicensePage.render(ui, st, x, y, w, h);
             case ABOUT -> about(ui, st, x, y, w, h);
+            case PVP -> { st.page = Page.MAIN_MENU; }
             case MAIN_MENU -> { /* handled by the layout (carousel / tile grid) */ }
         }
     }
