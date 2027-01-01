@@ -42,7 +42,7 @@ public abstract class CosmeticRenderMixin {
     private void nebula$submitCosmetics(LivingEntityRenderState renderState, PoseStack poseStack,
                                         SubmitNodeCollector collector, CameraRenderState camera, CallbackInfo ci) {
         if (!(renderState instanceof AvatarRenderState) || !(this.model instanceof PlayerModel playerModel)) return;
-        if (!CosmeticRenderer.isLocal(renderState)) return;
+        
         CosmeticRenderer.submit(renderState, poseStack, collector, playerModel);
     }
 
