@@ -695,6 +695,13 @@ public final class NebulaAutomation {
 
     private static BlockPos farmBreaking;
 
+    private static boolean farmVisible(Minecraft mc, BlockPos pos) {
+        Vec3 eye=mc.player.getEyePosition();
+        BlockHitResult hit=mc.level.clip(new ClipContext(eye, Vec3.atCenterOf(pos),
+                ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType()==HitResult.Type.BLOCK && hit.getBlockPos().equals(pos);
+    }
+
     /** Persistent harvest loop: navigate, break fully, replant, then search again. */
     private static void tickAutoFarm(Minecraft mc) {
         if (!enabled(AUTO_FARM)) {
@@ -734,7 +741,7 @@ public final class NebulaAutomation {
         if (farmBreaking!=null) {
             if (level.getBlockState(farmBreaking).isAir()) {
                 farmReplant=farmBreaking; farmBreaking=null;
-            } else if (p.getEyePosition().distanceTo(Vec3.atCenterOf(farmBreaking))<=reach(mc) && visible(mc,farmBreaking)) {
+            } else if (p.getEyePosition().distanceTo(Vec3.atCenterOf(farmBreaking))<=reach(mc) && farmVisible(mc,farmBreaking)) {
                 mc.gameMode.continueDestroyBlock(farmBreaking,Direction.UP);
                 p.swing(InteractionHand.MAIN_HAND);
                 farmStatus="Active: harvesting crop";
@@ -746,7 +753,7 @@ public final class NebulaAutomation {
         if (farmReplant!=null) {
             BlockPos at=farmReplant;
             if (!level.getBlockState(at).isAir()) { farmStatus="Active: waiting for crop to break"; return; }
-            if (p.getEyePosition().distanceTo(Vec3.atCenterOf(at))>reach(mc) || !visible(mc,at.below())) {
+            if (p.getEyePosition().distanceTo(Vec3.atCenterOf(at))>reach(mc) || !farmVisible(mc,at.below())) {
                 farmReplant=null; farmStatus="Paused: farmland out of reach or obstructed"; return;
             }
             if (!level.getBlockState(at.below()).is(Blocks.FARMLAND)) {
@@ -811,7 +818,7 @@ public final class NebulaAutomation {
             BlockState st=level.getBlockState(pos);
             if (st.isAir() && level.getBlockState(pos.below()).is(Blocks.FARMLAND)) {
                 double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
-                if (d <= blockReach*blockReach && d < emptyDist && visible(mc,pos.below())) { empty=pos; emptyDist=d; }
+                if (d <= blockReach*blockReach && d < emptyDist && farmVisible(mc,pos.below())) { empty=pos; emptyDist=d; }
                 continue;
             }
             if(!(st.getBlock() instanceof CropBlock crop)||seedFor(st)==null
@@ -826,7 +833,7 @@ public final class NebulaAutomation {
             if (!crop.isMaxAge(st)) continue;
             Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
             double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
-            if(d<=blockReach*blockReach && d<bestDist && visible(mc,pos)) { best=pos; bestDist=d; }
+            if(d<=blockReach*blockReach && d<bestDist && farmVisible(mc,pos)) { best=pos; bestDist=d; }
         }
         releaseFarmWalk(mc);
         if(best==null && empty!=null) {
