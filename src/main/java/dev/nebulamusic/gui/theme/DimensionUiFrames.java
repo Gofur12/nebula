@@ -467,7 +467,7 @@ public final class DimensionUiFrames {
          Gfx.round(var0, var15, var4 + 6.0F, var14, 10.0F, ThemeRenderer.radius(5.0F, 2.0F), Col.alpha(var10, var7 * 0.22F));
          Gfx.roundOutline(var0, var15, var4 + 6.0F, var14, 10.0F, ThemeRenderer.radius(5.0F, 2.0F), 0.6F, Col.alpha(var11, var7 * 0.85F));
          Gfx.textCentered(var0, var13, Ui.FB, var15 + var14 * 0.5F, var4 + 8.0F, 5.4F, Col.alpha(var10, var7));
-         String var16 = "XYZ 128, 64, -240  ·  HP 20/20  ·  !sr Lagu Favorit";
+         String var16 = "XYZ 128, 64, -240  ·  HP 20/20  ·  !play Lagu Favorit";
          Gfx.text(
             var0,
             Gfx.ellipsize(var16, Ui.F, 6.2F, var5 - 18.0F),

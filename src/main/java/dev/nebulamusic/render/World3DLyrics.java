@@ -434,6 +434,18 @@ public final class World3DLyrics {
                                  float var63 = -var77.fontH * 0.5F + var77.fontH * var77.yShift;
                                  float var64 = var77.fontH * 0.068F;
                                  class_5250 var65 = var77.charTexts[var44];
+                                 if (var3.lyricsNewLook) {
+                                    int depth = var104 == 0 ? 5 : 2;
+                                    for (int layer = depth; layer >= 1; layer--) {
+                                       int shade = Col.alpha(Col.lerp(-13579321, -15579546, (layer - 1) / 4.0F), var103);
+                                       if (shade >>> 24 >= 20) {
+                                          DRAW_MAT.set(WORD_MAT).translate(0.0F, 0.0F, -0.19F - 0.02F * layer);
+                                          var7.method_27522(var65, var62 + var64 * 0.6F * layer, var63 + var64 * 0.6F * layer, shade, false,
+                                                DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                       }
+                                    }
+                                 }
+
                                  if (var106 <= 0.002F) {
                                     int var66 = Col.alpha(-15726568, var103 * 0.36F);
                                     if (var66 >>> 24 >= 20) {

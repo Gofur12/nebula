@@ -200,9 +200,9 @@ public final class StreamPage {
             Class<?> configManager = Class.forName(CONFIG);
             Object config = call(configManager, null, "get");
             String[] hudLabels = {"Chat 3D (utama)", "Chat HUD", "Floating 3D chat", "Follower notifications",
-                    "Like notifications", "Donation alert banner", "Donation timer", "Device ticker"};
+                    "Like notifications", "Donation alert banner", "Timer HUD", "Device ticker"};
             String[] hudFields = {"enable3dChatBubbles", "streamChatHud", "streamFloatingChat3dEnabled", "streamFollowerToastEnabled",
-                    "streamLikeNoticeEnabled", "streamAlertBanner", "streamTimerEnabled", "streamDeviceTickerEnabled"};
+                    "streamLikeNoticeEnabled", "streamAlertBanner", "streamTimerHudEnabled", "streamDeviceTickerEnabled"};
             if (pw >= 340) {
                 int half = (pw - 5) / 2;
                 for (int i = 0; i < hudLabels.length; i++) {

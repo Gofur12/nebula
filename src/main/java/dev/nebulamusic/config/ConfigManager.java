@@ -545,6 +545,7 @@ public final class ConfigManager {
             "lyricsOn",
             "showLyrics",
             "lyricsStyle",
+            "lyricsNewLook",
             "world3dFollowCamera",
             "world3dLayout",
             "world3dColorMode",

@@ -440,7 +440,12 @@ public final class SparkleDriftLyrics {
                                     var45 = Col.lerp(var11, -1, Anim.easeOutCubic(var46)) & 16777215;
                                  }
 
-                                 float var57 = (0.72F + 0.28F * Anim.easeOutBack(var38)) * (var44 ? 1.06F : 1.0F);
+                                 boolean newLook = var2.lyricsNewLook && var44;
+                                 if (newLook) {
+                                    float wave = 0.5F + 0.5F * (float)Math.sin(Anim.seconds() * 4.0 - var56 * 0.55);
+                                    var45 = Col.lerp(var11, 0xFFB78CFF, wave) & 16777215;
+                                 }
+                                 float var57 = (0.72F + 0.28F * Anim.easeOutBack(var38)) * (var44 ? (newLook ? 1.14F : 1.06F) : 1.0F);
                                  float var47 = var55 * var57 / var19.fontH;
                                  if (!(var47 <= 1.0E-5F)) {
                                     CHAR_MAT.set(LINE_MAT);
@@ -466,6 +471,17 @@ public final class SparkleDriftLyrics {
                                              0,
                                              15728880
                                           );
+                                       }
+                                    }
+
+                                    if (newLook) {
+                                       for (int tail = 3; tail >= 1; tail--) {
+                                          int fade = (int)(var40 * (0.34F - 0.09F * tail));
+                                          if (fade >= 20) {
+                                             DRAW_MAT.set(CHAR_MAT).translate(0.0F, 0.0F, -0.05F - 0.01F * tail);
+                                             var7.method_27522(var50, var48 - var19.fontH * 0.11F * tail, var49 + var19.fontH * 0.05F * tail,
+                                                   fade << 24 | var45, false, DRAW_MAT, (class_4597)var1, class_6415.field_33993, 0, 15728880);
+                                          }
                                        }
                                     }
 

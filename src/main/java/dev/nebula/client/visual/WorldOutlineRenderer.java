@@ -203,7 +203,7 @@ public final class WorldOutlineRenderer {
             VertexConsumer out = ctx.consumers().getBuffer(RenderTypes.LINES);
             for (Segment s : segments) {
                 if (Math.sqrt(sq(s, camera)) > RADIUS) continue;
-                line(out, pose, s, 1f, 220); // thin white corners only
+                line(out, pose, s, 0.7f, 200); // thin white corners only
             }
             int drawn = 0;
             for (FarChunk chunk : ordered) {
@@ -217,7 +217,7 @@ public final class WorldOutlineRenderer {
                     if (d <= RADIUS || d > range) continue;
                     double fade = Math.min(1.0, (range - d) / (range * 0.08));
                     if (fade < 0.05) continue;
-                    line(out, pose, s, 1f, (int) (210 * fade));
+                    line(out, pose, s, 0.7f, (int) (190 * fade));
                     drawn++;
                 }
             }

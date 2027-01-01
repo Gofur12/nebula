@@ -115,7 +115,7 @@ public final class StreamHudRenderer {
    private static void ensureSamples() {
       if (!samplesBuilt) {
          samplesBuilt = true;
-         SAMPLE_CHATS[0].fill(StreamPlatform.TIKTOK, PlatformRoleKind.SUB, "@alya_mc", "!sr Laskar Pelangi", "SUB", "", "", System.currentTimeMillis());
+         SAMPLE_CHATS[0].fill(StreamPlatform.TIKTOK, PlatformRoleKind.SUB, "@alya_mc", "!play Laskar Pelangi", "SUB", "", "", System.currentTimeMillis());
          SAMPLE_CHATS[1]
             .fill(
                StreamPlatform.YOUTUBE, PlatformRoleKind.DONOR, "@bima_live", "Semangat stream nya bang!", "DONOR", "Rp 25.000", "", System.currentTimeMillis()

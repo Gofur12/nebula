@@ -484,6 +484,8 @@ public final class CollagePopLyrics {
       }
    }
 
+   private static final float[] COLLAGE_TILT = new float[]{-4.0F, -8.0F, 6.0F, 3.0F, -5.0F, 7.0F};
+
    private static void renderCluster2D(
       class_332 var0,
       class_327 var1,
@@ -564,6 +566,9 @@ public final class CollagePopLyrics {
                      int var36 = Math.round(-var3.fontH * 0.5F + var3.fontH * var24.yShift);
                      var2.pushMatrix();
                      var2.translate(var30, var31);
+                     if (var4.lyricsNewLook) {
+                        var2.rotate((float)Math.toRadians(COLLAGE_TILT[var23 % COLLAGE_TILT.length]));
+                     }
                      var2.scale(var32, var32);
                      if (var10 && var11 > 0.02F) {
                         int var37 = Math.min(200, Math.round(var29 * (0.14F + 0.24F * var11)));
@@ -577,6 +582,11 @@ public final class CollagePopLyrics {
                         }
                      }
 
+                     if (var4.lyricsNewLook) {
+                        for (int depth = 6; depth > 3; depth--) {
+                           var0.method_51439(var1, var24.textComp, var35 + var42 * depth, var36 + var42 * depth, var33, false);
+                        }
+                     }
                      var0.method_51439(var1, var24.textComp, var35 + var42 * 3, var36 + var42 * 3, var33, false);
                      var0.method_51439(var1, var24.textComp, var35 + var42 * 2, var36 + var42 * 2, var33, false);
                      var0.method_51439(var1, var24.textComp, var35 + var42, var36 + var42, var33, false);

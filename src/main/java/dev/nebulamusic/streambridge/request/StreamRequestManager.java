@@ -140,7 +140,7 @@ public final class StreamRequestManager {
    public QueuedSongRequest enqueueSimulatedRequest() {
       long now = System.currentTimeMillis();
       StreamRuntime.get().publish(new StreamEventBus.Event(StreamEventBus.Platform.TIKTOK,
-            StreamEventBus.Kind.CHAT, "sim-" + now, "surya_craft", "!sr Night Dancer imase", "", now,
+            StreamEventBus.Kind.CHAT, "sim-" + now, "surya_craft", "!play Night Dancer imase", "", now,
             PlatformRoleKind.SUB, "surya_craft", ""));
       return null;
    }

@@ -489,6 +489,14 @@ public final class StickerPulseLyrics {
                      int var40 = Math.round(-var3.fontH * 0.5F + var3.fontH * var25.yShift);
                      var2.pushMatrix();
                      var2.translate(var31, var32);
+                     if (var4.lyricsNewLook) {
+                        int look = var24 % 4;
+                        var35 = look == 0 ? 16777215 : 1052694;
+                        var36 = look == 0 ? 1052694 : (look == 1 ? 0x9EE4FF : (look == 2 ? 0xFFB7D5 : 0xFFD98E));
+                        var37 = var30 << 24 | var35;
+                        var38 = var30 << 24 | var36;
+                        var2.rotate((float)Math.toRadians(look == 0 ? -5.0 : (look == 1 ? 4.0 : (look == 2 ? -3.0 : 3.0))));
+                     }
                      var2.scale(var33, var34);
                      if (var10 && var11 > 0.02F) {
                         int var41 = Math.min(195, Math.round(var30 * (0.13F + 0.23F * var11)));

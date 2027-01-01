@@ -255,7 +255,7 @@ public final class WorldLyrics {
 
             while (var31.hasNext()) {
                WorldLyrics.Placed var34 = (WorldLyrics.Placed)var31.next();
-               boolean var32 = var34.exitAt >= 0L && (float)var6 > (float)var34.exitAt + 650.0F / var29 + (float)(60L * var34.n());
+               boolean var32 = var34.exitAt >= 0L && (float)var6 > (float)var34.exitAt + exitMs(ConfigManager.get()) / var29 + (float)(60L * var34.n());
                if (var32 || var34.lookedAway && var34.viewVis < 0.02F) {
                   var31.remove();
                }
@@ -617,6 +617,10 @@ public final class WorldLyrics {
                               var43 = var45;
                            }
 
+                           if (trailLook(var4) && var41) {
+                              softHalo(var44, var43, var56, var12 != null ? var12.glowRgb() : var11.a(), var64, (class_4597)var1, var3);
+                           }
+
                            sweptNeon3d(var44, var43, var56, var11, var12, var71, var64, var4.twoColor, var42, (class_4597)var1, var3);
                            var0.method_22909();
                         }
@@ -634,6 +638,38 @@ public final class WorldLyrics {
             if (var19 != null) {
                RenderSystem.setShaderFog(var19);
             }
+         }
+      }
+   }
+
+   private static boolean trailLook(NebulaConfig config) {
+      return config.lyricsNewLook && config.lyricsStyle == NebulaConfig.LyricsStyle.FLOATING;
+   }
+
+   private static float exitMs(NebulaConfig config) {
+      return trailLook(config) ? 1300.0F : 650.0F;
+   }
+
+   private static void softHalo(Matrix4f matrix, String text, String font, int rgb, float alpha, class_4597 consumers, class_6415 layerType) {
+      if (text == null || text.isEmpty()) {
+         return;
+      }
+      class_327 renderer = class_310.method_1551().field_1772;
+      class_5250 component = Fonts.text(text, font);
+      float size = Fonts.height(font);
+      float x = -Fonts.unitWidth(text, font, renderer) * size / 2.0F;
+      float y = -size / 2.0F + size * Fonts.yShift(font, ConfigManager.get().allCaps);
+      Matrix4f behind = new Matrix4f(matrix).translate(0.0F, 0.0F, -0.12F);
+      layer = 0;
+      for (int ring = 1; ring <= 2; ring++) {
+         float radius = size * 0.07F * ring;
+         int color = Col.alpha(0xFF000000 | rgb, alpha * (ring == 1 ? 0.18F : 0.12F));
+         if (color >>> 24 < 8) {
+            continue;
+         }
+         for (int step = 0; step < 8; step++) {
+            double angle = step * Math.PI / 4.0;
+            draw(renderer, component, x + (float)Math.cos(angle) * radius, y + (float)Math.sin(angle) * radius, color, behind, consumers, layerType);
          }
       }
    }
@@ -825,13 +861,16 @@ public final class WorldLyrics {
 
       if (var0.exitAt >= 0L) {
          long var24 = var0.exitAt + 55L * var1;
-         float var9 = Anim.progress(var3, var24, (float)var24 + 650.0F / var6);
+         float var9 = Anim.progress(var3, var24, (float)var24 + exitMs(var5) / var6);
          if (var9 >= 1.0F) {
             return null;
          }
 
          float var20 = Anim.easeInCubic(var9);
          var10 *= 1.0F - Anim.easeInOut(var9);
+         if (trailLook(var5)) {
+            var10 *= 1.0F - 0.55F * Anim.clamp01(var9 * 6.0F);
+         }
          switch (var5.exitAnim) {
             case FLOAT_UP:
                var15 -= var20 * 1.6F;

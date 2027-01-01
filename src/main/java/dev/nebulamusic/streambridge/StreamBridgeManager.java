@@ -439,7 +439,7 @@ public final class StreamBridgeManager {
          StreamPlatform.TIKTOK,
          "surya_craft",
          "surya_craft",
-         "!sr Night Dancer - imase (keren banget streamnya!)",
+         "!play Night Dancer - imase (keren banget streamnya!)",
          PlatformRoleKind.SUB,
          "CHAT",
          ""

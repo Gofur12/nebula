@@ -44,7 +44,7 @@ public final class StreamRequestParser {
       if (var0 != null && !var0.isBlank()) {
          String var2 = var0.trim();
          String var3 = var2.toLowerCase(Locale.ROOT);
-         String[] var4 = var1 ? new String[]{"!request", "!sr", "req", "sr"} : new String[]{"!request", "!sr"};
+         String[] var4 = var1 ? new String[]{"!request", "!play", "req"} : new String[]{"!request", "!play"};
          int var5 = -1;
          String var6 = null;
 
@@ -119,15 +119,12 @@ public final class StreamRequestParser {
       String var3 = var1.toLowerCase(Locale.ROOT);
       String var4;
       byte var5;
-      if (var3.startsWith("!sr") && var3.length() > 3 && Character.isWhitespace(var3.charAt(3))) {
-         var4 = "!sr";
-         var5 = 3;
+      if (var3.startsWith("!play") && var3.length() > 5 && Character.isWhitespace(var3.charAt(5))) {
+         var4 = "!play";
+         var5 = 5;
       } else if (var3.startsWith("!request") && var3.length() > 8 && Character.isWhitespace(var3.charAt(8))) {
          var4 = "!request";
          var5 = 8;
-      } else if (var3.startsWith("sr") && var3.length() > 2 && Character.isWhitespace(var3.charAt(2))) {
-         var4 = "sr";
-         var5 = 2;
       } else {
          if (!var3.startsWith("req") || var3.length() <= 3 || !Character.isWhitespace(var3.charAt(3))) {
             return null;

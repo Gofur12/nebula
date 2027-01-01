@@ -204,6 +204,13 @@ final class StreamExtrasPanel {
         long seconds = Math.max(0, timer.remainingMs() / 1000);
         y = ui.section("Timer live " + String.format(java.util.Locale.ROOT, "%d:%02d:%02d",
                 seconds / 3600, seconds / 60 % 60, seconds % 60), x, y, w);
+        NebulaConfig timerCfg = ConfigManager.get();
+        if (ui.button("x:thud", x, y, w, 22, timerCfg.streamTimerHudEnabled ? "Timer HUD: Nyala" : "Timer HUD: Mati",
+                timerCfg.streamTimerHudEnabled)) {
+            timerCfg.streamTimerHudEnabled = !timerCfg.streamTimerHudEnabled;
+            ConfigManager.save();
+        }
+        y += 26;
         if (ui.button("x:trun", x, y, half, 22, timer.isRunning() ? "Jeda" : "Mulai", true)) timer.toggleRunning();
         if (ui.button("x:treset", x + half + 5, y, half, 22, "Reset", false)) timer.reset();
         y += 26;

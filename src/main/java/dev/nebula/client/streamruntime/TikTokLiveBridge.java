@@ -1716,7 +1716,7 @@ public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport
                   String var65 = var39 != null ? var39.bestDisplay() : "TikTokUser";
                   String var69 = var39 != null ? var39.avatarUrl : "";
                   String var76 = var49 > 0L ? "tt-pb-" + var49 : "tt-pb-" + UUID.randomUUID();
-                  boolean var81 = var41.startsWith("!sr ");
+                  boolean var81 = var41.regionMatches(true, 0, "!play ", 0, 6);
                   String var85 = var81 ? "SR" : "CHAT";
                   IncomingChatMessage var91 = IncomingChatMessage.chat(var76, StreamEventBus.Platform.TIKTOK, var59, var65, var41, PlatformRoleKind.VIEWER, var85, var69);
                   Nebula.LOG.info("[Nebula-Bridge] TikTok CHAT [{}] {}: {}", new Object[]{var85, var65, var41});
@@ -2362,7 +2362,7 @@ public final class TikTokLiveBridge implements StreamPlatformLifecycle.Transport
 
                   PlatformRoleKind var46 = resolveTikTokRole(var5);
                   if (!var34.isEmpty()) {
-                     boolean var49 = var34.startsWith("!sr ");
+                     boolean var49 = var34.regionMatches(true, 0, "!play ", 0, 6);
                      String var52 = var49 ? "SR" : (var46 != PlatformRoleKind.VIEWER && !var46.badgeText.isEmpty() ? var46.badgeText : "CHAT");
                      IncomingChatMessage var54 = IncomingChatMessage.chat(var42, StreamEventBus.Platform.TIKTOK, var26, var29, var34, var46, var52, var38);
                      this.enqueueHudMessage(var54);

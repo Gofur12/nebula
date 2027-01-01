@@ -86,12 +86,31 @@ public final class CosmeticRenderer {
                 stack.mulPose(new Quaternionf().rotationZYX(idle[1], 0f, idle[0]));
                 stack.translate(-cat.modelX / 16f, -cat.modelY / 16f, -cat.modelZ / 16f);
             }
-            submitGeometry(collector, stack, CosmeticMotion.animate(m), RenderTypes.entityTranslucent(tex),
+            CosmeticMotion.Mesh mesh = CosmeticMotion.animate(m);
+            submitGeometry(collector, stack, mesh, RenderTypes.entityTranslucent(tex),
                     m.emissive() ? 0x00F000F0 : state.lightCoords, m.tint());
+            // Draw into the same outline buffer as the player, so both merge into one silhouette.
+            if (state.appearsGlowing()) submitOutline(collector, stack, mesh, RenderTypes.outline(tex), state.outlineColor);
             stack.popPose();
         }
     }
 
+
+    private static void submitOutline(SubmitNodeCollector collector, PoseStack stack, CosmeticMotion.Mesh mesh,
+                                      RenderType type, int color) {
+        final float[] pos = mesh.pos(), uv = mesh.uv();
+        final int quads = mesh.quads();
+        collector.submitCustomGeometry(stack, type, (pose, out) -> {
+            for (int q = 0; q < quads; q++) {
+                for (int k = 0; k < 4; k++) {
+                    int p = q * 12 + k * 3, u = q * 8 + k * 2;
+                    out.addVertex(pose, pos[p] / 16f, pos[p + 1] / 16f, pos[p + 2] / 16f)
+                            .setUv(uv[u], uv[u + 1])
+                            .setColor(color);
+                }
+            }
+        });
+    }
 
     private static void submitGeometry(SubmitNodeCollector collector, PoseStack stack, CosmeticMotion.Mesh mesh,
                                        RenderType type, int light, int tint) {

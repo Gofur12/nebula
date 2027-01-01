@@ -105,7 +105,7 @@ public final class StreamerExtraHuds {
                Col.alpha(var28, var27)
             );
             float var30 = 6.2F * var17;
-            Gfx.text(var0, "ANTRIAN !sr", Ui.FB, var25 + 7.5F * var17, var26 + 5.2F * var17, var30, Col.alpha(ThemeRenderer.getTextPrimary(), var27));
+            Gfx.text(var0, "ANTRIAN !play", Ui.FB, var25 + 7.5F * var17, var26 + 5.2F * var17, var30, Col.alpha(ThemeRenderer.getTextPrimary(), var27));
             String var31 = Integer.toString(var15);
             float var32 = 5.6F * var17;
             float var33 = Math.max(13.0F * var17, Gfx.textWidth(var31, Ui.FB, var32) + 7.0F * var17);

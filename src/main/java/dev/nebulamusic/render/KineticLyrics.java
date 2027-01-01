@@ -645,7 +645,7 @@ public final class KineticLyrics {
 
                                     if (var58) {
                                        float var59 = Anim.clamp01(var101.revealAge / 0.22F);
-                                       var56 *= 1.0F + 0.075F * (float)Math.sin(var59 * Math.PI * 0.5);
+                                       var56 *= 1.0F + (ConfigManager.get().lyricsNewLook ? 0.28F : 0.075F) * (float)Math.sin(var59 * Math.PI * 0.5);
                                     }
 
                                     if (var26.exiting) {
@@ -753,6 +753,12 @@ public final class KineticLyrics {
                                              & 16777215;
                                           int var66 = Col.alpha(Col.lerp(var16.unsungArgb(), 0xFF000000 | var65, var57), var55);
                                           var0.method_51439(var6, var101.wordText, Math.round(var63), var62, var66, true);
+                                       }
+
+                                       if (var58 && ConfigManager.get().lyricsNewLook) {
+                                          int line = Math.round(var63 + var101.rawEmW);
+                                          int top = var62 + Math.round(var26.fontH) + var95;
+                                          var0.method_25294(Math.round(var63), top, line, top + Math.max(1, var95 * 2), var108 << 24 | 0xB4C6FC);
                                        }
 
                                        var21.popMatrix();

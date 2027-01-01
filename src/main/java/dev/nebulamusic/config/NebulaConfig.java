@@ -39,6 +39,8 @@ public class NebulaConfig {
    public boolean showLyrics = true;
    public boolean lyricsOn = true;
    public NebulaConfig.LyricsStyle lyricsStyle = NebulaConfig.LyricsStyle.FLOATING;
+   /** Versi "II" dari style lirik yang dipilih. */
+   public boolean lyricsNewLook = false;
    public boolean world3dFollowCamera = true;
    public boolean modernFollowCamera = true;
    public NebulaConfig.WorldLyricLayout world3dLayout = NebulaConfig.WorldLyricLayout.STACKED;

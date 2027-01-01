@@ -73,7 +73,13 @@ final class Pages {
       "nebula.style.kinetic",
       "nebula.style.collage_pop",
       "nebula.style.sticker_pulse",
-      "nebula.style.sparkle_drift"
+      "nebula.style.sparkle_drift",
+      "nebula.style.floating_new",
+      "nebula.style.world_3d_new",
+      "nebula.style.kinetic_new",
+      "nebula.style.collage_pop_new",
+      "nebula.style.sticker_pulse_new",
+      "nebula.style.sparkle_drift_new"
    };
 
    private Pages() {
@@ -1554,7 +1560,7 @@ final class Pages {
       return new Ui.Custom(
          var1x -> var4,
          (var3x, var4x, var5, var6, var7, var8, var10, var12) -> {
-            int var13 = styleToChoice(c().lyricsStyle);
+            int var13 = (styleToChoice(c().lyricsStyle) + (c().lyricsNewLook ? 6 : 0));
             String var14 = Ui.tr(STYLE_KEYS[var13]);
             float var15 = 16.0F;
             float var16 = 17.0F;
@@ -1672,7 +1678,7 @@ final class Pages {
                return false;
             }
 
-            int var11 = styleToChoice(c().lyricsStyle);
+            int var11 = (styleToChoice(c().lyricsStyle) + (c().lyricsNewLook ? 6 : 0));
             String var12 = Ui.tr(STYLE_KEYS[var11]);
             float var13 = 16.0F;
             float var14 = 17.0F;
@@ -1712,7 +1718,8 @@ final class Pages {
    }
 
    private static void applyLyricsStyle(int var0, NebulaHubScreen var1) {
-      c().lyricsStyle = choiceToStyle(var0);
+      c().lyricsStyle = choiceToStyle(var0 % 6);
+      c().lyricsNewLook = var0 >= 6;
       WorldLyrics.clear();
       KineticLyrics.clear();
       CollagePopLyrics.clear();
