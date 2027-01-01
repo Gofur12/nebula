@@ -513,7 +513,7 @@ public final class StreamHudRenderer {
          if (var18) {
             ZymuImageTextureCache.drawThemedBubbleCard2D(var0, var17, false, var14, var22, var12, var80, var8);
          } else {
-            drawClientChatBox(var0, var1, var2, var14, var22, var12, var80, var81, var8, ThemeRenderer.getAccent());
+            drawClientChatBox(var0, var1, var2, var14, var22, var12, var80, var81, var8, ClientHudSkin.color("accent", ThemeRenderer.getAccent()));
          }
 
          float var83 = 21.0F * var11;
@@ -521,9 +521,9 @@ public final class StreamHudRenderer {
          float var87 = var22 + (var80 - var83) * 0.5F;
          drawThemedAvatarWithBadge2D(var0, "", "@alya_mc", "TT", StreamPlatform.TIKTOK.accentColor, var17, false, var19, var85, var87, var83, var8);
          float var90 = var85 + var83 + 6.0F * var11;
-         int var91 = var18 ? 0xFF000000 | ChatBubbleThemeArt.headerTagRgb(var20, false) : ThemeRenderer.getAccent();
-         int var92 = var18 ? 0xFF000000 | ChatBubbleThemeArt.usernameRgb(var20, false) : ThemeRenderer.getTextPrimary();
-         int var93 = var18 ? 0xFF000000 | ChatBubbleThemeArt.bodyRgb(var20, false) : ThemeRenderer.getTextMuted();
+         int var91 = var18 ? 0xFF000000 | ChatBubbleThemeArt.headerTagRgb(var20, false) : ClientHudSkin.color("accent", ThemeRenderer.getAccent());
+         int var92 = var18 ? 0xFF000000 | ChatBubbleThemeArt.usernameRgb(var20, false) : ClientHudSkin.color("text", ThemeRenderer.getTextPrimary());
+         int var93 = var18 ? 0xFF000000 | ChatBubbleThemeArt.bodyRgb(var20, false) : ClientHudSkin.color("dim", ThemeRenderer.getTextMuted());
          int var94 = Col.alpha(var18 ? 0xFF000000 | ChatBubbleThemeArt.textShadowRgb(var20, false) : -16777216, var8 * 0.72F);
          Gfx.round(var0, var90, var22 + 6.0F * var11, 56.0F * var11, 8.5F * var11, ThemeRenderer.radius(3.0F * var11, 1.5F), Col.alpha(var91, var8 * 0.25F));
          Gfx.textCentered(var0, "3D BUBBLE", Ui.FB, var90 + 28.0F * var11, var22 + 7.5F * var11, 5.4F * var11, Col.alpha(var91, var8));
@@ -825,7 +825,7 @@ public final class StreamHudRenderer {
                                     );
                                  }
 
-                                 int var133 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor);
+                                 int var133 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ClientHudSkin.color("accent2", ThemeRenderer.getAccentSecondary()) : var41.roleColor);
                                  String var139 = var41.ellipsizeUser(var41.username, var49, Math.max(20.0F, var60 + var12 - var33 - var118));
                                  Gfx.text(var0, var139, Ui.FB, var118 + 0.5F, var126 + 0.6F, var49, Col.alpha(-16777216, var47 * 0.65F));
                                  Gfx.text(var0, var139, Ui.FB, var118, var126, var49, Col.alpha(var133, var47));
@@ -925,11 +925,11 @@ public final class StreamHudRenderer {
                                     var130 += var142 + 3.0F * var11;
                                  }
 
-                                 int var143 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor);
+                                 int var143 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ClientHudSkin.color("accent2", ThemeRenderer.getAccentSecondary()) : var41.roleColor);
                                  String var147 = var41.ellipsizeUser(var41.username, var49, Math.max(16.0F, var60 + var99 - var33 - var130));
                                  Gfx.text(var0, var147, Ui.FB, var130, var138, var49, Col.alpha(var143, var47));
                                  float var152 = var138 + var49 + 2.6F * var11;
-                                 int var157 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ThemeRenderer.getTextPrimary()), var47 * 0.96F);
+                                 int var157 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ClientHudSkin.color("text", ThemeRenderer.getTextPrimary())), var47 * 0.96F);
 
                                  for (int var161 = 0; var161 < var41.lineCount; var161++) {
                                     Gfx.text(var0, var41.lines[var161], var3, var125, var152, var48, var157);
@@ -1098,13 +1098,13 @@ public final class StreamHudRenderer {
                                  }
 
                                  if (var150 > 8.0F) {
-                                    int var155 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ThemeRenderer.getAccentSecondary() : var41.roleColor);
+                                    int var155 = dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatNamePalette, var41.role == PlatformRoleKind.VIEWER ? ClientHudSkin.color("accent2", ThemeRenderer.getAccentSecondary()) : var41.roleColor);
                                     String var73 = var41.ellipsizeUser(var41.username, var49, var150);
                                     Gfx.text(var0, var73, Ui.FB, var65, var66, var49, Col.alpha(var155, var47));
                                  }
 
                                  float var156 = var66 + var49 + 3.2F * var11;
-                                 int var160 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ThemeRenderer.getTextPrimary()), var47 * 0.96F);
+                                 int var160 = Col.alpha(dev.nebulamusicmusic.config.ChatColors.color(var1.streamChatBodyPalette, ClientHudSkin.color("text", ThemeRenderer.getTextPrimary())), var47 * 0.96F);
 
                                  for (int var74 = 0; var74 < var41.lineCount; var74++) {
                                     Gfx.text(var0, var41.lines[var74], var3, var64, var156, var48, var160);
@@ -1126,7 +1126,7 @@ public final class StreamHudRenderer {
                                  float var107 = var16 == NebulaConfig.StreamChatUiStyle.NEON_TERMINAL
                                     ? 2.0F
                                     : (var16 == NebulaConfig.StreamChatUiStyle.FLOATING_BUBBLE ? Math.min(var56 * 0.44F, 10.5F * var11) : var35);
-                                 Gfx.roundOutline(var0, var60, var57, var102, var56, var107, 1.05F, Col.alpha(ThemeRenderer.getAccent(), var47 * 0.92F));
+                                 Gfx.roundOutline(var0, var60, var57, var102, var56, var107, 1.05F, Col.alpha(ClientHudSkin.color("accent", ThemeRenderer.getAccent()), var47 * 0.92F));
                                  float var113 = 20.0F * var11;
                                  float var121 = 8.2F * var11;
                                  float var128 = var60 + var102 - var113 - 4.5F * var11;
@@ -1138,7 +1138,7 @@ public final class StreamHudRenderer {
                                     var113,
                                     var121,
                                     ThemeRenderer.radius(3.0F * var11, 1.5F),
-                                    Col.alpha(ThemeRenderer.getAccent(), var47 * 0.28F)
+                                    Col.alpha(ClientHudSkin.color("accent", ThemeRenderer.getAccent()), var47 * 0.28F)
                                  );
                                  Gfx.roundOutline(
                                     var0,
@@ -1148,7 +1148,7 @@ public final class StreamHudRenderer {
                                     var121,
                                     ThemeRenderer.radius(3.0F * var11, 1.5F),
                                     0.5F,
-                                    Col.alpha(ThemeRenderer.getAccent(), var47 * 0.85F)
+                                    Col.alpha(ClientHudSkin.color("accent", ThemeRenderer.getAccent()), var47 * 0.85F)
                                  );
                                  Gfx.textCentered(
                                     var0,
@@ -1157,7 +1157,7 @@ public final class StreamHudRenderer {
                                     var128 + var113 * 0.5F,
                                     var135 + 1.2F * var11,
                                     4.9F * var11,
-                                    Col.alpha(ThemeRenderer.getAccent(), var47)
+                                    Col.alpha(ClientHudSkin.color("accent", ThemeRenderer.getAccent()), var47)
                                  );
                               }
 
