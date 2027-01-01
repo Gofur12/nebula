@@ -15,7 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /** Multiplayer presence. Only IDs are shared; model assets must exist on both clients. */
 public final class CosmeticPresence {
-    private static final String BASE="https://zoynebulav1.zoyynebula.workers.dev";
+    private static final String BASE="https://nebula-cosmetics.zoyynebula.workers.dev";
     private static final HttpClient HTTP=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build();
     private static final AtomicBoolean BUSY=new AtomicBoolean();
     private static volatile Map<UUID,List<Remote>> remote=Map.of();
