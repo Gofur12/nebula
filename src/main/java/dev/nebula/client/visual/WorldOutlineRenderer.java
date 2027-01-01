@@ -103,34 +103,23 @@ public final class WorldOutlineRenderer {
                 h[i][j] = top(mc, x0 + i, z0 + j, i > 0 ? h[i - 1][j] : j > 0 ? h[i][j - 1] : 0);
             }
         List<Segment> out = new ArrayList<>();
-        for (int i = 0; i < 16; i++) {          // edges running along z
-            int start = 0, level = Integer.MIN_VALUE;
-            for (int j = 0; j <= 16; j++) {
-                int y = j < 16 && h[i][j] != h[i + 1][j] ? Math.max(h[i][j], h[i + 1][j]) : Integer.MIN_VALUE;
-                if (y != level) {
-                    if (level != Integer.MIN_VALUE)
-                        out.add(new Segment(x0 + i + 1, level + FAR_LIFT, z0 + start, x0 + i + 1, level + FAR_LIFT, z0 + j));
-                    level = y;
-                    start = j;
+        // Only vertical corners of the heightfield, not every height step or block edge.
+        // Four columns meet at each vertex. A single high/low column forms a corner;
+        // a straight two-column ridge does not.
+        for (int i = 1; i <= 16; i++) {
+            for (int j = 1; j <= 16; j++) {
+                int a = h[i - 1][j - 1], b = h[i][j - 1];
+                int c = h[i - 1][j], d = h[i][j];
+                int[] heights = {a, b, c, d};
+                java.util.Arrays.sort(heights);
+                for (int k = 0; k < 3; k++) {
+                    int lo = heights[k], hi = heights[k + 1];
+                    if (hi <= lo) continue;
+                    int mask = (a >= hi ? 1 : 0) | (b >= hi ? 2 : 0)
+                            | (c >= hi ? 4 : 0) | (d >= hi ? 8 : 0);
+                    if (!isEdge(mask)) continue;
+                    out.add(new Segment(x0 + i, lo, z0 + j, x0 + i, hi, z0 + j));
                 }
-                if (j < 16 && Math.abs(h[i][j] - h[i + 1][j]) > 2)
-                    out.add(new Segment(x0 + i + 1, Math.min(h[i][j], h[i + 1][j]), z0 + j,
-                            x0 + i + 1, Math.max(h[i][j], h[i + 1][j]), z0 + j));
-            }
-        }
-        for (int j = 0; j < 16; j++) {          // edges running along x
-            int start = 0, level = Integer.MIN_VALUE;
-            for (int i = 0; i <= 16; i++) {
-                int y = i < 16 && h[i][j] != h[i][j + 1] ? Math.max(h[i][j], h[i][j + 1]) : Integer.MIN_VALUE;
-                if (y != level) {
-                    if (level != Integer.MIN_VALUE)
-                        out.add(new Segment(x0 + start, level + FAR_LIFT, z0 + j + 1, x0 + i, level + FAR_LIFT, z0 + j + 1));
-                    level = y;
-                    start = i;
-                }
-                if (i < 16 && Math.abs(h[i][j] - h[i][j + 1]) > 2)
-                    out.add(new Segment(x0 + i, Math.min(h[i][j], h[i][j + 1]), z0 + j + 1,
-                            x0 + i, Math.max(h[i][j], h[i][j + 1]), z0 + j + 1));
             }
         }
         return out;
@@ -214,9 +203,7 @@ public final class WorldOutlineRenderer {
             VertexConsumer out = ctx.consumers().getBuffer(RenderTypes.LINES);
             for (Segment s : segments) {
                 if (Math.sqrt(sq(s, camera)) > RADIUS) continue;
-                line(out, pose, s, 12f, 28);    // outer glow
-                line(out, pose, s, 6f, 70);     // inner glow
-                line(out, pose, s, 2f, 245);    // white core
+                line(out, pose, s, 1f, 220); // thin white corners only
             }
             int drawn = 0;
             for (FarChunk chunk : ordered) {
@@ -230,15 +217,7 @@ public final class WorldOutlineRenderer {
                     if (d <= RADIUS || d > range) continue;
                     double fade = Math.min(1.0, (range - d) / (range * 0.08));
                     if (fade < 0.05) continue;
-                    if (d < 64) {
-                        line(out, pose, s, 9f, (int) (34 * fade));
-                        drawn++;
-                    }
-                    if (d < range * 0.6) {
-                        line(out, pose, s, 4.5f, (int) (60 * fade));
-                        drawn++;
-                    }
-                    line(out, pose, s, 1.8f, (int) (235 * fade));
+                    line(out, pose, s, 1f, (int) (210 * fade));
                     drawn++;
                 }
             }
@@ -255,22 +234,7 @@ public final class WorldOutlineRenderer {
         float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len == 0f) return;
         dx /= len; dy /= len; dz /= len;
-        float hue = (float) ((System.currentTimeMillis() % 6000L) / 6000.0
-                + (s.x1() + s.z1() + s.y1()) * 0.0125);
-        float h = (hue - (float) Math.floor(hue)) * 6f;
-        int sector = (int) h;
-        float f = h - sector, v = 1f, low = 0.15f;
-        float q = v - 0.85f * f, t = low + 0.85f * f;
-        float[] channels = switch (sector) {
-            case 0 -> new float[]{v, t, low};
-            case 1 -> new float[]{q, v, low};
-            case 2 -> new float[]{low, v, t};
-            case 3 -> new float[]{low, q, v};
-            case 4 -> new float[]{t, low, v};
-            default -> new float[]{v, low, q};
-        };
-        int rgb = ((int)(channels[0] * 255) << 16) | ((int)(channels[1] * 255) << 8) | (int)(channels[2] * 255);
-        int red = (rgb >> 16) & 255, green = (rgb >> 8) & 255, blue = rgb & 255;
+        int red = 255, green = 255, blue = 255;
         out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(red, green, blue, alpha)
                 .setNormal(pose, dx, dy, dz).setLineWidth(width);
         out.addVertex(pose, (float) s.x2(), (float) s.y2(), (float) s.z2()).setColor(red, green, blue, alpha)
