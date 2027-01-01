@@ -37,12 +37,13 @@ public final class CosmeticPreview {
     /** Default camera for a category: head items zoom in on the head, shoulder pets on the shoulder. */
     public static void resetView(CosmeticCategory cat) {
         boolean head = cat.anchor == CosmeticCategory.Anchor.HEAD;
-        RASTER.yaw = -30f;
-        RASTER.pitch = 12f;
-        RASTER.zoom = head ? 1.6f : 1.3f;
-        RASTER.targetX = head ? 0f : -3f;
-        RASTER.targetY = head ? -8f : -3f;
-        RASTER.targetZ = 0f;
+        boolean cape = cat.slot().equals("cape");
+        RASTER.yaw = cape ? 180f : -30f;
+        RASTER.pitch = cape ? 8f : 12f;
+        RASTER.zoom = cape ? 1.25f : head ? 1.6f : 1.3f;
+        RASTER.targetX = cape ? 0f : head ? 0f : -3f;
+        RASTER.targetY = cape ? 8f : head ? -8f : -3f;
+        RASTER.targetZ = cape ? 2f : 0f;
         haveKey = false;
     }
 
