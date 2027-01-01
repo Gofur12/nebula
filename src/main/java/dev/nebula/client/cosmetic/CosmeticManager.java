@@ -31,6 +31,9 @@ public final class CosmeticManager {
     }
 
     public static void reloadModels() {
+        // Reloaded models may reuse an ID with different PNG bytes. Drop the old GPU cache
+        // so cape/elytra and the preview do not keep displaying the previous texture.
+        CosmeticTextures.releaseAll();
         CosmeticLoader.Result r = CosmeticLoader.loadAll();
         models = new ArrayList<>(r.models());
         errors = new ArrayList<>(r.errors());
