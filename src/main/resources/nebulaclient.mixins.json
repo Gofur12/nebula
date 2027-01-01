@@ -37,6 +37,7 @@
     "EntityRendererMixin",
     "LivingEntityRendererMixin",
     "CosmeticRenderMixin",
+    "CosmeticWingsMixin",
     "PackRepositoryMixin",
     "LevelRendererMixin",
     "RenderPipelinesAccessor",
