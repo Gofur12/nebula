@@ -502,7 +502,8 @@ public final class StreamHudRenderer {
       BOX[0][3] = var13;
       NebulaConfig.StreamChatUiStyle var16 = var1.chatUiStyle();
       NebulaConfig.ChatBubbleTheme var17 = var1.bubbleTheme();
-      boolean var18 = var17 != NebulaConfig.ChatBubbleTheme.DEFAULT;
+      // Live chat uses the client skin instead of legacy themed card art.
+      boolean var18 = false;
       boolean var19 = var1.avatarShape() == NebulaConfig.ChatAvatarShape.SQUARE;
       int var20 = var17.ordinal();
       if (var9 && var16 == NebulaConfig.StreamChatUiStyle.CHAT_BUBBLE_3D) {
@@ -512,7 +513,7 @@ public final class StreamHudRenderer {
          if (var18) {
             ZymuImageTextureCache.drawThemedBubbleCard2D(var0, var17, false, var14, var22, var12, var80, var8);
          } else {
-            drawThemedBox(var0, var1, var2, var14, var22, var12, var80, var81, var8, ThemeRenderer.getAccent());
+            drawClientChatBox(var0, var1, var2, var14, var22, var12, var80, var81, var8, ThemeRenderer.getAccent());
          }
 
          float var83 = 21.0F * var11;
@@ -993,7 +994,7 @@ public final class StreamHudRenderer {
                                     var141 += var50;
                                  }
                               } else {
-                                 drawThemedBox(var0, var1, var2, var60, var57, var12, var56, var35, var47, var41.isPaid ? var41.platformColor : 0);
+                                 drawClientChatBox(var0, var1, var2, var60, var57, var12, var56, var35, var47, var41.isPaid ? var41.platformColor : 0);
                                  Gfx.round(
                                     var0,
                                     var60 + 1.5F * var11,
@@ -1679,6 +1680,13 @@ public final class StreamHudRenderer {
                }
             }
          }
+      }
+   }
+
+   private static void drawClientChatBox(class_332 g, NebulaConfig cfg, UiTheme theme,
+      float x, float y, float w, float h, float radius, float alpha, int accent) {
+      if (!ClientHudSkin.panel(g, x, y, w, h, alpha, accent)) {
+         drawThemedBox(g, cfg, theme, x, y, w, h, radius, alpha, accent);
       }
    }
 
