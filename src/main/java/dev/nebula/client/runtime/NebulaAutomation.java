@@ -795,8 +795,8 @@ public final class NebulaAutomation {
         }
 
         if (farmWait>0) { farmWait--; return; }
-        farmWait=2;
-        int r=Math.max(5,Math.min(20,cfg.farmRadius));
+        farmWait=9;
+        int r=Math.max(5,Math.min(50,cfg.farmRadius));
         double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
@@ -810,10 +810,10 @@ public final class NebulaAutomation {
             double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
             if(d<bestDist) { best=pos; bestDist=d; }
         }
-        if(best==null) { releaseFarmWalk(mc); farmStatus="Active: scanning for mature crops"; return; }
+        releaseFarmWalk(mc);
+        if(best==null) { farmStatus="Active: scanning for mature crops"; return; }
         if(bestDist>blockReach*blockReach) {
-            walkToward(mc,best,blockReach-0.6D);
-            farmStatus="Active: walking to mature crop";
+            farmStatus="Scanning: mature crop outside interaction range";
             return;
         }
         releaseFarmWalk(mc);
