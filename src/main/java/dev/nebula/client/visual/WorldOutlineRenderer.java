@@ -257,7 +257,19 @@ public final class WorldOutlineRenderer {
         dx /= len; dy /= len; dz /= len;
         float hue = (float) ((System.currentTimeMillis() % 6000L) / 6000.0
                 + (s.x1() + s.z1() + s.y1()) * 0.0125);
-        int rgb = java.awt.Color.HSBtoRGB(hue - (float)Math.floor(hue), 0.85f, 1f);
+        float h = (hue - (float) Math.floor(hue)) * 6f;
+        int sector = (int) h;
+        float f = h - sector, v = 1f, low = 0.15f;
+        float q = v - 0.85f * f, t = low + 0.85f * f;
+        float[] channels = switch (sector) {
+            case 0 -> new float[]{v, t, low};
+            case 1 -> new float[]{q, v, low};
+            case 2 -> new float[]{low, v, t};
+            case 3 -> new float[]{low, q, v};
+            case 4 -> new float[]{t, low, v};
+            default -> new float[]{v, low, q};
+        };
+        int rgb = ((int)(channels[0] * 255) << 16) | ((int)(channels[1] * 255) << 8) | (int)(channels[2] * 255);
         int red = (rgb >> 16) & 255, green = (rgb >> 8) & 255, blue = rgb & 255;
         out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(red, green, blue, alpha)
                 .setNormal(pose, dx, dy, dz).setLineWidth(width);
