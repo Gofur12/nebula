@@ -799,18 +799,42 @@ public final class NebulaAutomation {
         int r=Math.max(5,Math.min(50,cfg.farmRadius));
         double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
+        BlockPos empty=null; double emptyDist=Double.MAX_VALUE;
+        int markers=0;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
             if (dx*dx+dz*dz>r*r) continue;
             BlockPos pos=p.blockPosition().offset(dx,dy,dz);
             if (!level.hasChunkAt(pos)) continue;
             BlockState st=level.getBlockState(pos);
-            if(!(st.getBlock() instanceof CropBlock crop)||!crop.isMaxAge(st)||seedFor(st)==null
+            if (st.isAir() && level.getBlockState(pos.below()).is(Blocks.FARMLAND)) {
+                double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
+                if (d <= blockReach*blockReach && d < emptyDist) { empty=pos; emptyDist=d; }
+                continue;
+            }
+            if(!(st.getBlock() instanceof CropBlock crop)||seedFor(st)==null
                     || (cfg.farmCrops & farmCropBit(st)) == 0) continue;
+            // Sparse local scan pulses; never force-load chunks or spawn a particle per block.
+            if (markers < 24 && ((pos.asLong() + ticks/10) & 7L) == 0) {
+                Vec3 v=Vec3.atCenterOf(pos);
+                level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                        v.x, v.y+0.25, v.z, 0, 0.01, 0);
+                markers++;
+            }
+            if (!crop.isMaxAge(st)) continue;
             Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
             double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
             if(d<bestDist) { best=pos; bestDist=d; }
         }
         releaseFarmWalk(mc);
+        if(best==null && empty!=null) {
+            Item[] seeds={Items.WHEAT_SEEDS,Items.CARROT,Items.POTATO,Items.BEETROOT_SEEDS};
+            for(int i=0;i<seeds.length;i++) {
+                if ((cfg.farmCrops & (1<<i))==0) continue;
+                boolean available=false;
+                for(int slot=0;slot<36;slot++) if(p.getInventory().getItem(slot).is(seeds[i])) { available=true; break; }
+                if (available) { farmSeed=seeds[i]; farmReplant=empty; farmStatus="Active: planting empty farmland"; return; }
+            }
+        }
         if(best==null) { farmStatus="Active: scanning for mature crops"; return; }
         if(bestDist>blockReach*blockReach) {
             farmStatus="Scanning: mature crop outside interaction range";
