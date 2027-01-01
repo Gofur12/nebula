@@ -255,9 +255,13 @@ public final class WorldOutlineRenderer {
         float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
         if (len == 0f) return;
         dx /= len; dy /= len; dz /= len;
-        out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(255, 255, 255, alpha)
+        float hue = (float) ((System.currentTimeMillis() % 6000L) / 6000.0
+                + (s.x1() + s.z1() + s.y1()) * 0.0125);
+        int rgb = java.awt.Color.HSBtoRGB(hue - (float)Math.floor(hue), 0.85f, 1f);
+        int red = (rgb >> 16) & 255, green = (rgb >> 8) & 255, blue = rgb & 255;
+        out.addVertex(pose, (float) s.x1(), (float) s.y1(), (float) s.z1()).setColor(red, green, blue, alpha)
                 .setNormal(pose, dx, dy, dz).setLineWidth(width);
-        out.addVertex(pose, (float) s.x2(), (float) s.y2(), (float) s.z2()).setColor(255, 255, 255, alpha)
+        out.addVertex(pose, (float) s.x2(), (float) s.y2(), (float) s.z2()).setColor(red, green, blue, alpha)
                 .setNormal(pose, dx, dy, dz).setLineWidth(width);
     }
 }
