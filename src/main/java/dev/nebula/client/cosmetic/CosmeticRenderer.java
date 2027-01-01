@@ -12,6 +12,8 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 
 import java.util.Collections;
@@ -45,6 +47,11 @@ public final class CosmeticRenderer {
         CosmeticMotion.update();
         for (CosmeticCategory cat : CosmeticCategory.values()) {
             if (cat.requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) continue;
+            // Avoid drawing a second cape through the equipped vanilla elytra.
+            var player = Minecraft.getInstance().player;
+            boolean wearingElytra = player != null && player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
+            if (wearingElytra && (cat == CosmeticCategory.CAPE_MINECRAFT
+                    || cat == CosmeticCategory.CAPE_SKINPACK || cat == CosmeticCategory.JUBAH)) continue;
             CosmeticModel m = CosmeticManager.enabledModel(cat);
             if (m == null) continue;
             Identifier tex = CosmeticTextures.textureId(m);
@@ -68,6 +75,11 @@ public final class CosmeticRenderer {
             }
             stack.scale(t.scale, t.scale, t.scale);
             stack.translate(-cat.modelX / 16f, -cat.modelY / 16f, -cat.modelZ / 16f);
+            // Cosmetic wings are upside-down around their body-space attachment point.
+            // Keep this separate from the vanilla elytra model and other cosmetic slots.
+            if (cat == CosmeticCategory.SAYAP) {
+                stack.mulPose(new Quaternionf().rotationZ((float) Math.PI));
+            }
             float[] idle = CosmeticMotion.idle(cat);
             if (idle != null) {
                 stack.translate(cat.modelX / 16f, (cat.modelY - idle[2]) / 16f, cat.modelZ / 16f);
