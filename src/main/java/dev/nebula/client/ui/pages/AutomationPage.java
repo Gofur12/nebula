@@ -51,8 +51,9 @@ final class AutomationPage {
             }
             cy += 25;
             cy = ui.paragraph("Harvests only the selected mature crops, then replants the same crop using its matching item. "
-                    + "Keep matching seeds/items in your inventory. It skips crops it cannot reach without wading through water, "
-                    + "and stops if another player is within 8 blocks, the inventory is full, or it meets lava or a ledge.",
+                    + "Player stays stationary. The scan radius is visual only; harvesting and planting require normal interaction reach. "
+                    + "Empty farmland uses the first enabled crop with a matching item in inventory. "
+                    + "Keep seeds/items available. Stops if another player is within 8 blocks or inventory is full.",
                     px + 2, cy, pw - 4, Ui.DIM);
             cy += 4;
             cy = ui.section("Auto Mining: search list", px, cy, pw);
