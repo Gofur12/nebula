@@ -120,6 +120,18 @@ public final class CosmeticRaster {
             R = mul3(R, new double[] {-1, 0, 0, 0, -1, 0, 0, 0, 1});
         }
 
+        // Match the world renderer's idle pose, including its lift around the attach point.
+        float[] idle = CosmeticMotion.idle(cat);
+        double[] idleR = {1, 0, 0, 0, 1, 0, 0, 0, 1};
+        float lift = 0f;
+        if (idle != null) {
+            double ix = idle[0], iz = idle[1];
+            double cx2 = Math.cos(ix), sx2 = Math.sin(ix), cz2 = Math.cos(iz), sz2 = Math.sin(iz);
+            idleR = mul3(new double[] {cz2, -sz2, 0, sz2, cz2, 0, 0, 0, 1},
+                    new double[] {1, 0, 0, 0, cx2, -sx2, 0, sx2, cx2});
+            lift = idle[2];
+        }
+        double[] normalR = mul3(R, idleR);
         float[] v = new float[12], uv = new float[8], r = new float[3];
         CosmeticMotion.update();
         CosmeticMotion.Mesh mesh = CosmeticMotion.animate(m);
@@ -128,15 +140,18 @@ public final class CosmeticRaster {
                 double px = (mesh.pos()[q * 12 + k * 3] - cat.modelX) * t.scale;
                 double py = (mesh.pos()[q * 12 + k * 3 + 1] - cat.modelY) * t.scale;
                 double pz = (mesh.pos()[q * 12 + k * 3 + 2] - cat.modelZ) * t.scale;
-                v[k * 3] = (float) (R[0] * px + R[1] * py + R[2] * pz - t.x * 16 + cat.playerX);
-                v[k * 3 + 1] = (float) (R[3] * px + R[4] * py + R[5] * pz - t.y * 16 + cat.playerY);
-                v[k * 3 + 2] = (float) (R[6] * px + R[7] * py + R[8] * pz - t.z * 16 + cat.playerZ);
+                double ix = idleR[0] * px + idleR[1] * py + idleR[2] * pz;
+                double iy = idleR[3] * px + idleR[4] * py + idleR[5] * pz - lift * t.scale;
+                double iz = idleR[6] * px + idleR[7] * py + idleR[8] * pz;
+                v[k * 3] = (float) (R[0] * ix + R[1] * iy + R[2] * iz - t.x * 16 + cat.playerX);
+                v[k * 3 + 1] = (float) (R[3] * ix + R[4] * iy + R[5] * iz - t.y * 16 + cat.playerY);
+                v[k * 3 + 2] = (float) (R[6] * ix + R[7] * iy + R[8] * iz - t.z * 16 + cat.playerZ);
                 uv[k * 2] = mesh.uv()[q * 8 + k * 2];
                 uv[k * 2 + 1] = mesh.uv()[q * 8 + k * 2 + 1];
             }
             double nx = mesh.nrm()[q * 3], ny = mesh.nrm()[q * 3 + 1], nz = mesh.nrm()[q * 3 + 2];
-            rot((float) (R[0] * nx + R[1] * ny + R[2] * nz), (float) (R[3] * nx + R[4] * ny + R[5] * nz),
-                    (float) (R[6] * nx + R[7] * ny + R[8] * nz), r);
+            rot((float) (normalR[0] * nx + normalR[1] * ny + normalR[2] * nz), (float) (normalR[3] * nx + normalR[4] * ny + normalR[5] * nz),
+                    (float) (normalR[6] * nx + normalR[7] * ny + normalR[8] * nz), r);
             quad(v, uv, tex, tw, th, 0xFFC8C8C8, shade(r));
         }
     }
