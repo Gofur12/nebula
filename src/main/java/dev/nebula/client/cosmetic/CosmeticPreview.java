@@ -159,5 +159,7 @@ public final class CosmeticPreview {
         texture = null;
         image = null;
         haveKey = false;
+        failed = false;
+        lastThumbAt = 0L;
     }
 }
