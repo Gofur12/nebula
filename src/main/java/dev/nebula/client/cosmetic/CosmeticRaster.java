@@ -121,6 +121,7 @@ public final class CosmeticRaster {
         }
 
         // Match the world renderer's idle pose, including its lift around the attach point.
+        CosmeticMotion.update();
         float[] idle = CosmeticMotion.idle(cat);
         double[] idleR = {1, 0, 0, 0, 1, 0, 0, 0, 1};
         float lift = 0f;
@@ -133,7 +134,6 @@ public final class CosmeticRaster {
         }
         double[] normalR = mul3(R, idleR);
         float[] v = new float[12], uv = new float[8], r = new float[3];
-        CosmeticMotion.update();
         CosmeticMotion.Mesh mesh = CosmeticMotion.animate(m);
         for (int q = 0; q < mesh.quads(); q++) {
             for (int k = 0; k < 4; k++) {
