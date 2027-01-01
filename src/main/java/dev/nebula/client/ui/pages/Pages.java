@@ -22,6 +22,7 @@ public final class Pages {
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
+            case VISUAL -> VisualPage.render(ui, st, x, y, w, h);
             case HUB -> HubPage.render(ui, st, x, y, w, h);
             case ANIMATION_3D -> Animation3DPage.render(ui, st, x, y, w, h);
             case SOUNDIFY -> SoundifyPage.render(ui, st, x, y, w, h);
