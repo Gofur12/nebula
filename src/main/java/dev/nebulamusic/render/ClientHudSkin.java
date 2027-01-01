@@ -41,6 +41,15 @@ final class ClientHudSkin {
       }
    }
 
+   static int color(String name, int fallback) {
+      try {
+         Class<?> skin = Class.forName("dev.nebula.client.ui.StreamSkin");
+         return (Integer) skin.getMethod(name).invoke(null);
+      } catch (ReflectiveOperationException | RuntimeException error) {
+         return fallback;
+      }
+   }
+
    static boolean panel(class_332 context, float x, float y, float w, float h, float alpha, int highlight) {
       if (!resolve()) {
          return false;
