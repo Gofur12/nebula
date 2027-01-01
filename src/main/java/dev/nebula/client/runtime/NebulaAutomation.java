@@ -811,6 +811,7 @@ public final class NebulaAutomation {
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
         BlockPos empty=null; double emptyDist=Double.MAX_VALUE;
         int markers=0;
+        boolean matureOutsideReach=false;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
             if (dx*dx+dz*dz>r*r) continue;
             BlockPos pos=p.blockPosition().offset(dx,dy,dz);
@@ -833,7 +834,11 @@ public final class NebulaAutomation {
             if (!crop.isMaxAge(st)) continue;
             Long until=farmBlacklist.get(pos); if(until!=null&&until>ticks) continue;
             double d=eye.distanceToSqr(Vec3.atCenterOf(pos));
-            if(d<=blockReach*blockReach && d<bestDist && farmVisible(mc,pos)) { best=pos; bestDist=d; }
+            if(d>blockReach*blockReach) {
+                matureOutsideReach=true;
+                continue;
+            }
+            if(d<bestDist && farmVisible(mc,pos)) { best=pos; bestDist=d; }
         }
         releaseFarmWalk(mc);
         if(best==null && empty!=null) {
@@ -845,9 +850,10 @@ public final class NebulaAutomation {
                 if (available) { farmSeed=seeds[i]; farmReplant=empty; farmStatus="Active: planting empty farmland"; return; }
             }
         }
-        if(best==null) { farmStatus="Active: scanning for mature crops"; return; }
-        if(bestDist>blockReach*blockReach) {
-            farmStatus="Scanning: mature crop outside interaction range";
+        if(best==null) {
+            farmStatus=matureOutsideReach
+                    ? "Scanning: mature crops outside interaction range"
+                    : "Active: scanning for mature crops";
             return;
         }
         releaseFarmWalk(mc);
