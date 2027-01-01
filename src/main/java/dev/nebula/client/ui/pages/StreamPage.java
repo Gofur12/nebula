@@ -14,7 +14,7 @@ public final class StreamPage {
     private static int activeTab = 0;
     private static boolean connectionBuffersLoaded;
     private static String openPalette = "";
-    private static final String[] TABS = {"Sources", "HUD", "Controls", "Overlay", "Filters"};
+    private static final String[] TABS = {"Sources", "HUD", "Controls", "Overlay", "Filters", "Requests"};
 
     private static Object call(Class<?> owner, Object target, String name, Class<?>... args)
             throws ReflectiveOperationException {
@@ -135,6 +135,10 @@ public final class StreamPage {
                         ui.accent(), 0xFF000000 | ui.theme.accent2());
             }
             cy += 5;
+            // Master switch: nothing is drawn in game while this is off.
+            Class<?> masterType = Class.forName(CONFIG);
+            cy = toggle(ui, masterType, call(masterType, null, "get"), px, cy, pw,
+                    "Tampilkan Stream HUD di game", "streamBridgeEnabled");
             if (activeTab == 0) {
             // Connection controls live in the native Nebula workspace, not the legacy screen.
             Class<?> connectionConfig = Class.forName(CONFIG);
@@ -190,12 +194,14 @@ public final class StreamPage {
 
             }
             if (activeTab == 1) {
+            if (ui.button("stream:hud:drag", px, cy, pw, 26, "Geser elemen di HUD Editor", true)) openHudEditor(st);
+            cy += 32;
             cy = ui.section("Stream HUD", px, cy, pw);
             Class<?> configManager = Class.forName(CONFIG);
             Object config = call(configManager, null, "get");
-            String[] hudLabels = {"Chat HUD", "Floating 3D chat", "Follower notifications",
+            String[] hudLabels = {"Chat 3D (utama)", "Chat HUD", "Floating 3D chat", "Follower notifications",
                     "Like notifications", "Donation alert banner", "Donation timer", "Device ticker"};
-            String[] hudFields = {"streamChatHud", "streamFloatingChat3dEnabled", "streamFollowerToastEnabled",
+            String[] hudFields = {"enable3dChatBubbles", "streamChatHud", "streamFloatingChat3dEnabled", "streamFollowerToastEnabled",
                     "streamLikeNoticeEnabled", "streamAlertBanner", "streamTimerEnabled", "streamDeviceTickerEnabled"};
             if (pw >= 340) {
                 int half = (pw - 5) / 2;
@@ -250,7 +256,15 @@ public final class StreamPage {
                 cy = filterEditor(ui, manager, px, cy, pw, "Request blacklist", "requestBlacklist", "getKeywords", "addKeyword", "removeKeyword");
             }
             if (activeTab == 3) {
-                cy = dev.nebula.client.streamoverlay.OverlayPage.render(ui, px, cy, pw);
+                cy = ui.section("Custom overlay", px, cy, pw);
+                if (ui.button("stream:overlay:open", px, cy, pw, 26, "Kelola overlay (gambar / video / chroma key)", true)) {
+                    var overlays = dev.nebulamusicmusic.render.ExternalHudEditor.Holder.current;
+                    if (overlays != null) overlays.openManager(net.minecraft.client.Minecraft.getInstance().screen);
+                }
+                cy += 32;
+            }
+            if (activeTab == 5) {
+                cy = StreamRequestsPanel.render(ui, st, px, cy, pw);
             }
             if (activeTab == 2) {
             Class<?> cfgType = Class.forName(CONFIG);
@@ -281,6 +295,11 @@ public final class StreamPage {
             cy = toggle(ui, cfgType, cfg, px, cy, pw, "Notification sound", "streamNotifSoundEnabled");
             cy = percentControl(ui, cfgType, cfg, px, cy, pw, "Notification volume", "streamNotifSoundVolume");
             cy = ui.section("Stream controls", px, cy + 3, pw);
+            if (ui.button("stream:testdonation", px, cy, pw, 24, "Tes donasi", false)) {
+                call(managerType, manager, "triggerSociaBuzzTestDonation");
+                st.toast("Donasi percobaan dikirim", false);
+            }
+            cy += 30;
             if (ui.button("stream:sync", px, cy, pw, 24, "Refresh configuration", false)) {
                 call(managerType, manager, "syncFromConfig");
                 st.toast("Stream configuration refreshed", false);
@@ -295,6 +314,9 @@ public final class StreamPage {
             }
             cy += 30;
             }
+            if (activeTab == 0) cy = StreamExtrasPanel.sources(ui, st, px, cy, pw);
+            if (activeTab == 1) cy = StreamExtrasPanel.hud(ui, st, px, cy, pw);
+            if (activeTab == 2) cy = StreamExtrasPanel.controls(ui, st, px, cy, pw);
         } catch (ReflectiveOperationException | RuntimeException error) {
             ui.card(px, cy, pw, 48, 9, false);
             ui.text("Stream workspace could not be loaded.", px + 9, cy + 9, Ui.TEXT);
@@ -305,6 +327,16 @@ public final class StreamPage {
         ui.endScroll(id, x, y, w, h, cy);
         // Switch after finishing the current scroll pass so each tab keeps its own offset.
         activeTab = nextTab;
+    }
+
+    private static void openHudEditor(UiState st) {
+        try {
+            Class<?> editor = Class.forName("dev.nebulamusicmusic.gui.StreamHudEditorScreen");
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            mc.setScreen((net.minecraft.client.gui.screens.Screen) editor.getConstructors()[0].newInstance(mc.screen));
+        } catch (ReflectiveOperationException error) {
+            st.toast("HUD Editor tidak bisa dibuka", true);
+        }
     }
 
     /** Cycle the configured enum without depending on the legacy screen. */

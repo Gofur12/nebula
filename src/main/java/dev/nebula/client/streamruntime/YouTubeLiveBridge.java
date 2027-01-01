@@ -653,7 +653,11 @@ public final class YouTubeLiveBridge implements StreamPlatformLifecycle.Transpor
                   var2.append(var5.get("text").getAsString());
                } else if (var5.has("emoji") && var5.get("emoji").isJsonObject()) {
                   JsonObject var6 = var5.getAsJsonObject("emoji");
-                  if (var6.has("shortcuts") && var6.get("shortcuts").isJsonArray() && var6.getAsJsonArray("shortcuts").size() > 0) {
+                  boolean custom = var6.has("isCustomEmoji") && var6.get("isCustomEmoji").getAsBoolean();
+                  if (!custom && var6.has("emojiId")) {
+                     // Emoji Unicode: emojiId adalah karakternya sendiri.
+                     var2.append(var6.get("emojiId").getAsString());
+                  } else if (var6.has("shortcuts") && var6.get("shortcuts").isJsonArray() && var6.getAsJsonArray("shortcuts").size() > 0) {
                      var2.append(var6.getAsJsonArray("shortcuts").get(0).getAsString());
                   } else if (var6.has("emojiId")) {
                      var2.append(var6.get("emojiId").getAsString());

@@ -59,6 +59,9 @@ public final class ChatBubble3dRenderer {
 
    public static void renderWorld3D(class_4587 var0, class_4597 var1) {
       NebulaConfig var2 = ConfigManager.get();
+      if (!ChatBubble3dManager.is3dBubblesActive(var2)) {
+         ChatBubble3dManager.clearTargetedBubble();
+      }
       if (ChatBubble3dManager.is3dBubblesActive(var2) && !Hud.hideForScreenshot) {
          boolean var3 = ChatBubble3dManager.hasActiveSimulated();
          boolean var4 = var2.streamBridgeEnabled && StreamBridgeManager.get().isActivated();

@@ -444,12 +444,7 @@ public final class NebulaTitleScreen extends Screen {
     }
 
     private void openLiveStream(Minecraft mc) {
-        try {
-            Class<?> screenClass = Class.forName("dev.nebulamusicmusic.gui.StreamBridgeScreen");
-            mc.setScreen((Screen) screenClass.getConstructor(Screen.class).newInstance(this));
-        } catch (Throwable error) {
-            NebulaClient.LOGGER.warn("Could not open Live Stream", error);
-        }
+        mc.setScreen(NebulaScreen.stream(this));
     }
 
     private void openLyricsHub(Minecraft mc) {

@@ -114,7 +114,7 @@ public final class FloatingChat3dRenderer {
 
    public static void renderWorld3D(class_4587 var0, class_4597 var1) {
       NebulaConfig var2 = ConfigManager.get();
-      if (var2 != null && var2.enabled && var2.streamBridgeEnabled && var2.streamFloatingChat3dEnabled && !Hud.hideForScreenshot) {
+      if (var2 != null && var2.enabled && var2.streamBridgeEnabled && var2.streamFloatingChat3dEnabled && var2.enable3dChatBubbles && !Hud.hideForScreenshot) {
          if (StreamBridgeManager.get().isActivated()) {
             StreamHudRenderer.tickPipeline();
             class_310 var3 = class_310.method_1551();

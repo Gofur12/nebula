@@ -75,6 +75,16 @@ public final class NebulaScreen extends Screen {
         return screen;
     }
 
+    /** Membuka halaman Live Stream langsung (menu utama dan tombol pintas). */
+    public static NebulaScreen stream(Screen parent) {
+        UiMode mode = Minecraft.getInstance().level != null ? UiMode.IN_GAME : UiMode.MOD_MENU;
+        NebulaScreen screen = new NebulaScreen(mode, parent);
+        screen.st.page = Page.STREAM;
+        screen.st.carouselIndex = Page.STREAM.ordinal();
+        screen.st.carouselPos = screen.st.carouselIndex;
+        return screen;
+    }
+
     public UiMode mode() {
         return mode;
     }
@@ -133,7 +143,7 @@ public final class NebulaScreen extends Screen {
     }
 
     private void openStreamScreen() {
-        st.toast("Nebula Stream baru belum tersedia", false);
+        st.page = Page.STREAM;
     }
 
     /** Opens the bundled Lyrics Hub while retaining this Nebula screen as its return target. */

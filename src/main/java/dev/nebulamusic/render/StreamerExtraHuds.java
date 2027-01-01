@@ -23,8 +23,6 @@ import net.minecraft.class_310;
 import net.minecraft.class_332;
 
 public final class StreamerExtraHuds {
-   private static final long TICKER_HOLD_MS = 3000L;
-   private static final long TICKER_TRANS_MS = 420L;
    private static final long DONATION_SHIMMER_MS = 3200L;
    private static float queueShowAnim = 0.0F;
    private static final String[] SAMPLE_QUEUE_TITLES = new String[]{"Laskar Pelangi - Nidji", "Kangen - Dewa 19", "Hati-Hati di Jalan - Tulus"};
@@ -34,8 +32,6 @@ public final class StreamerExtraHuds {
    private static String detectedSoc = "";
    private static long lastFpsSampleMs = 0L;
    private static String cachedFpsLine = "60 FPS";
-   private static int tickerSlideIdx = 0;
-   private static long tickerLastSwitchMs = 0L;
    private static float goalFillAnim = 0.0F;
    private static long cachedGoalCollected = Long.MIN_VALUE;
    private static long cachedGoalTarget = Long.MIN_VALUE;
@@ -230,138 +226,37 @@ public final class StreamerExtraHuds {
    private static void renderDeviceTickerHud(class_332 var0, NebulaConfig var1, UiTheme var2, String var3, int var4, int var5, long var6, float var8, boolean var9) {
       if (!var1.streamDeviceTickerEnabled && !var9) {
          StreamHudRenderer.clearBox(5);
-      } else {
-         ensureHardwareDetected();
-         boolean var10 = var1.streamDeviceTickerShowFps;
-         int var11 = var10 ? 3 : 2;
-         if (tickerLastSwitchMs == 0L) {
-            tickerLastSwitchMs = var6;
-         }
-
-         long var12 = 3420L;
-         long var14 = Math.max(0L, var6 - tickerLastSwitchMs);
-         if (var14 >= var12) {
-            long var16 = var14 / var12;
-            tickerSlideIdx = (int)((tickerSlideIdx + var16) % var11);
-            tickerLastSwitchMs += var16 * var12;
-            var14 = var6 - tickerLastSwitchMs;
-         } else if (tickerSlideIdx >= var11) {
-            tickerSlideIdx = 0;
-         }
-
-         boolean var47 = var14 >= 3000L;
-         float var17 = var47 ? Math.min(1.0F, (float)(var14 - 3000L) / 420.0F) : 0.0F;
-         float var18 = var47 ? Anim.easeOutCubic(var17) : 0.0F;
-         String var19 = slideTag(tickerSlideIdx);
-         String var20 = slideValue(var1, tickerSlideIdx, var6);
-         int var21 = (tickerSlideIdx + 1) % var11;
-         String var22 = slideTag(var21);
-         String var23 = slideValue(var1, var21, var6);
-         float var24 = Math.max(0.5F, Math.min(2.0F, var1.streamDeviceScale));
-         float var25 = 6.3F * var24;
-         float var26 = 5.3F * var24;
-         float var27 = Math.min(var4 * 0.44F, 176.0F * var24);
-         float var28 = Gfx.textWidth(var19, Ui.FB, var26) + Gfx.textWidth(var20, var3, var25) + 24.0F * var24;
-         float var29 = Gfx.textWidth(var22, Ui.FB, var26) + Gfx.textWidth(var23, var3, var25) + 24.0F * var24;
-         float var30 = var47 ? Anim.lerp(var28, var29, var18) : var28;
-         float var31 = Math.max(96.0F * var24, Math.min(var27, var30));
-         float var32 = 17.5F * var24;
-         float var33 = StreamHudRenderer.place(var1.streamDeviceX, var4 - var31 - 8.0F, var31, var4);
-         float var34 = StreamHudRenderer.place(var1.streamDeviceY, Math.max(24.0F, var5 - var32 - 42.0F), var32, var5);
-         StreamHudRenderer.BOX[5][0] = var33;
-         StreamHudRenderer.BOX[5][1] = var34;
-         StreamHudRenderer.BOX[5][2] = var31;
-         StreamHudRenderer.BOX[5][3] = var32;
-         int var35 = DimensionUiFrames.isThemed(var1.streamFrame()) ? DimensionUiFrames.accentColor(var1.streamFrame()) : ThemeRenderer.getAccent();
-         float var36 = ThemeRenderer.radius(var32 * 0.5F, 2.5F);
-         StreamHudRenderer.drawThemedBox(var0, var1, var2, var33, var34, var31, var32, var36, var8, 0);
-         int var37 = (int)Math.floor(var33 + 2.0F);
-         int var38 = (int)Math.floor(var34 + 1.0F);
-         int var39 = (int)Math.ceil(var33 + var31 - 2.0F);
-         int var40 = (int)Math.ceil(var34 + var32 - 1.0F);
-         if (var39 > var37 && var40 > var38) {
-            var0.method_44379(var37, var38, var39, var40);
-
-            try {
-               if (!var47) {
-                  drawTickerSlideRow(var0, var33, var34, var31, var32, var19, var20, var3, var25, var26, var35, var8, var24, var11, tickerSlideIdx);
-               } else {
-                  float var41 = var32 * 0.72F;
-                  float var42 = var8 * (1.0F - var18);
-                  float var43 = var8 * var18;
-                  if (var42 > 0.03F) {
-                     drawTickerSlideRow(
-                        var0, var33, var34 - var18 * var41, var31, var32, var19, var20, var3, var25, var26, var35, var42, var24, var11, tickerSlideIdx
-                     );
-                  }
-
-                  if (var43 > 0.03F) {
-                     drawTickerSlideRow(
-                        var0, var33, var34 + (1.0F - var18) * var41, var31, var32, var22, var23, var3, var25, var26, var35, var43, var24, var11, var21
-                     );
-                  }
-               }
-            } finally {
-               var0.method_44380();
-            }
-         }
+         return;
       }
-   }
-
-   private static void drawTickerSlideRow(
-      class_332 var0,
-      float var1,
-      float var2,
-      float var3,
-      float var4,
-      String var5,
-      String var6,
-      String var7,
-      float var8,
-      float var9,
-      int var10,
-      float var11,
-      float var12,
-      int var13,
-      int var14
-   ) {
-      float var15 = Gfx.textWidth(var5, Ui.FB, var9) + 6.5F * var12;
-      float var16 = 9.5F * var12;
-      float var17 = var1 + 5.5F * var12;
-      float var18 = var2 + (var4 - var16) * 0.5F;
-      float var19 = ThemeRenderer.radius(var16 * 0.5F, 1.5F);
-      if (Gfx.isUltraPerf()) {
-         Gfx.round(var0, var17, var18, var15, var16, var19, Col.alpha(var10, var11 * 0.24F));
-      } else {
-         Gfx.roundGradient(var0, var17, var18, var15, var16, var19, Col.alpha(Col.lerp(var10, -1, 0.2F), var11 * 0.32F), Col.alpha(var10, var11 * 0.16F));
-         Gfx.roundOutlineSpecular(
-            var0,
-            var17,
-            var18,
-            var15,
-            var16,
-            var19,
-            0.55F,
-            Col.alpha(Col.lerp(var10, -1, 0.28F), var11 * 0.84F),
-            Col.alpha(var10, var11 * 0.72F),
-            Col.alpha(var10, var11 * 0.55F),
-            Col.alpha(var10, var11 * 0.45F)
-         );
+      ensureHardwareDetected();
+      int rows = var1.streamDeviceTickerShowFps ? 3 : 2;
+      float scale = Math.max(0.5F, Math.min(2.0F, var1.streamDeviceScale));
+      float size = 6.3F * scale;
+      float rowH = 10.0F * scale;
+      float pad = 6.0F * scale;
+      float labelW = 22.0F * scale;
+      float maxW = Math.min(var4 * 0.44F, 176.0F * scale);
+      String[] values = new String[rows];
+      float width = 80.0F * scale;
+      for (int i = 0; i < rows; i++) {
+         values[i] = slideValue(var1, i, var6);
+         width = Math.max(width, pad * 2.0F + labelW + Gfx.textWidth(values[i], var3, size));
       }
-
-      Gfx.textCentered(var0, var5, Ui.FB, var17 + var15 * 0.5F, var18 + (var16 - var9) * 0.5F - 0.1F, var9, Col.alpha(var10, var11));
-      float var20 = var13 * 3.8F * var12 + 3.0F * var12;
-      float var21 = var17 + var15 + 4.5F * var12;
-      float var22 = Math.max(18.0F, var1 + var3 - var20 - 5.0F * var12 - var21);
-      String var23 = Gfx.ellipsize(var6, var7, var8, var22);
-      Gfx.text(var0, var23, var7, var21, var2 + (var4 - var8) * 0.5F - 0.2F, var8, Col.alpha(ThemeRenderer.getTextPrimary(), var11));
-      float var24 = var1 + var3 - var20 - 3.5F * var12;
-      float var25 = var2 + var4 * 0.5F;
-
-      for (int var26 = 0; var26 < var13; var26++) {
-         float var27 = var26 == var14 ? 1.4F * var12 : 1.0F * var12;
-         int var28 = var26 == var14 ? Col.alpha(var10, var11) : Col.alpha(ThemeRenderer.getTextMuted(), var11 * 0.45F);
-         Gfx.circle(var0, var24 + var26 * 3.8F * var12, var25, var27, var28);
+      width = Math.min(width, maxW);
+      float height = pad * 2.0F + rows * rowH - 2.0F * scale;
+      float x = StreamHudRenderer.place(var1.streamDeviceX, var4 - width - 8.0F, width, var4);
+      float y = StreamHudRenderer.place(var1.streamDeviceY, Math.max(24.0F, var5 - height - 42.0F), height, var5);
+      StreamHudRenderer.BOX[5][0] = x;
+      StreamHudRenderer.BOX[5][1] = y;
+      StreamHudRenderer.BOX[5][2] = width;
+      StreamHudRenderer.BOX[5][3] = height;
+      int accent = DimensionUiFrames.isThemed(var1.streamFrame()) ? DimensionUiFrames.accentColor(var1.streamFrame()) : ThemeRenderer.getAccent();
+      StreamHudRenderer.drawThemedBox(var0, var1, var2, x, y, width, height, ThemeRenderer.radius(6.0F * scale, 2.5F), var8, 0);
+      for (int i = 0; i < rows; i++) {
+         float rowY = y + pad + i * rowH;
+         Gfx.text(var0, slideTag(i), Ui.FB, x + pad, rowY, size, Col.alpha(accent, var8));
+         Gfx.text(var0, Gfx.ellipsize(values[i], var3, size, width - pad * 2.0F - labelW), var3, x + pad + labelW, rowY, size,
+               Col.alpha(ThemeRenderer.getTextPrimary(), var8));
       }
    }
 

@@ -91,7 +91,7 @@ public final class Keys {
 
       while (openStream.method_1436()) {
          if (var0.field_1755 == null) {
-            var0.method_1507(new dev.nebulamusicmusic.gui.StreamBridgeScreen(null));
+            openStreamPage(var0);
          }
       }
 
@@ -167,6 +167,20 @@ public final class Keys {
                class_2561.method_43470("Lyrics Nebula: ").method_10852(class_2561.method_43469("nebula.toast.song_offset", new Object[]{var4})), false
             );
          UiSounds.play(UiSounds.CLICK, var1 > 0 ? 1.15F : 0.9F);
+      }
+   }
+
+   /** The Live Stream page lives in the Nebula client, which is compiled separately. */
+   private static void openStreamPage(net.minecraft.class_310 client) {
+      try {
+         for (java.lang.reflect.Method method : Class.forName("dev.nebula.client.ui.NebulaScreen").getMethods()) {
+            if (method.getName().equals("stream")) {
+               client.method_1507((net.minecraft.class_437) method.invoke(null, new Object[] {null}));
+               return;
+            }
+         }
+      } catch (ReflectiveOperationException error) {
+         Nebula.LOG.warn("Could not open the Live Stream page", error);
       }
    }
 }

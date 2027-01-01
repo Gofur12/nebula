@@ -145,7 +145,7 @@ public final class Fonts {
                return var2;
             }
 
-            class_2960 var3 = Nebula.id(var0);
+            class_2960 var3 = var0.startsWith("nb:") ? class_2960.method_60655("nebulaclient", var0.substring(3)) : Nebula.id(var0);
             class_2583 var4 = class_2583.field_24360.method_27704(new class_11721(var3));
             STYLE_CACHE.put(var0, var4);
             return var4;
@@ -250,6 +250,9 @@ public final class Fonts {
    }
 
    public static float yShift(String var0, boolean var1) {
+      if (var0 != null && var0.startsWith("nb:")) {
+         return 0.05F;
+      }
       if (var0 != null && !var0.equals("minecraft")) {
          float[] var2 = CAPX.get(var0);
          if (var2 != null) {
@@ -282,6 +285,9 @@ public final class Fonts {
    }
 
    public static float height(String var0) {
+      if (var0 != null && var0.startsWith("nb:")) {
+         return 10.0F;
+      }
       return var0 != null && !var0.equals("minecraft") ? 16.0F : 9.0F;
    }
 

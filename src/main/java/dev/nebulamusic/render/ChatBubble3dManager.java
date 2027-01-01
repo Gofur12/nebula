@@ -39,7 +39,8 @@ public final class ChatBubble3dManager {
    }
 
    public static boolean is3dBubblesActive(NebulaConfig var0) {
-      return var0 != null && var0.enabled ? var0.enable3dChatBubbles || var0.chatUiStyle() == NebulaConfig.StreamChatUiStyle.CHAT_BUBBLE_3D : false;
+      // Satu saklar utama untuk semua chat 3D.
+      return var0 != null && var0.enabled && var0.enable3dChatBubbles;
    }
 
    public static String normalizeSpawnZone(String var0) {

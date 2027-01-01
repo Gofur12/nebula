@@ -101,6 +101,34 @@ public final class StreamSkin {
         } catch (IllegalArgumentException ignored) {}
     }
 
+    /** Id font UI yang dipilih di client. */
+    public static String fontId() { return dev.nebula.client.font.FontManager.current().id; }
+
+    /** Panel HUD stream; mengikuti setelan liquid glass, transparansi, dan kebulatan UI client. */
+    public static void hudPanel(GuiGraphics g, int x, int y, int w, int h, float alpha, int highlight) {
+        var cfg = dev.nebula.client.config.NebulaConfig.get();
+        var theme = ThemeManager.current();
+        int accent = highlight != 0 ? highlight & 0xFFFFFF : theme.accent();
+        int r = Math.round(Math.min(16, Math.min(w, h) / 2) * Math.max(0, Math.min(100, cfg.uiRoundness)) / 100f);
+        float back = 1f - cfg.transparency / 100f;
+        float old = Draw.alpha;
+        Draw.alpha = old * Math.max(0f, Math.min(1f, alpha));
+        try {
+            if (cfg.liquidGlass) {
+                float strength = cfg.glassStrength / 100f;
+                Draw.glassRound(g, x, y, w, h, r, Draw.argb(theme.bgTop(), 0.30f + 0.55f * back));
+                Draw.glassOutline(g, x, y, w, h, r, Draw.argb(0xFFFFFF, 0.18f + 0.30f * strength));
+                Draw.outline(g, x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), Draw.argb(accent, 0.30f + 0.50f * strength));
+            } else {
+                Draw.roundGradient(g, x, y, w, h, r, Draw.argb(theme.bgTop(), 0.45f + 0.45f * back),
+                        Draw.argb(theme.bgBottom(), 0.45f + 0.45f * back));
+                Draw.outline(g, x, y, w, h, r, Draw.argb(accent, 0.60f));
+            }
+        } finally {
+            Draw.alpha = old;
+        }
+    }
+
     public static int text() { return Ui.TEXT; }
     public static int dim() { return Ui.DIM; }
     public static int accent() { return 0xFF000000 | ThemeManager.current().accent(); }

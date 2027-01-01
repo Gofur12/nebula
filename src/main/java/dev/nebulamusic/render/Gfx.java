@@ -984,11 +984,20 @@ public final class Gfx {
       }
    }
 
+   /** Selama HUD stream digambar, semua teks memakai font UI client ("nb:&lt;id>"). */
+   static String hudFont;
+
+   private static String hud(String font) {
+      return hudFont != null ? hudFont : font;
+   }
+
    public static float textWidth(String var0, String var1, float var2) {
+      var1 = hud(var1);
       return Fonts.unitWidth(var0, var1, font()) * var2;
    }
 
    private static float textRaw(class_332 var0, String var1, String var2, float var3, float var4, float var5, int var6) {
+      var2 = hud(var2);
       if (!var1.isEmpty() && Col.a(var6) >= 4) {
          class_327 var7 = font();
          class_5250 var8 = Fonts.text(var1, var2);
@@ -1032,6 +1041,7 @@ public final class Gfx {
    }
 
    public static String ellipsize(String var0, String var1, float var2, float var3) {
+      var1 = hud(var1);
       if (var0 != null && !var0.isEmpty()) {
          if (textWidth(var0, var1, var2) <= var3) {
             return var0;
@@ -1079,7 +1089,7 @@ public final class Gfx {
             }
          }
 
-         String var23 = var0.substring(0, var21).trim() + var20;
+         String var23 = var0.substring(0, var21 > 0 && var21 < var0.length() && Character.isLowSurrogate(var0.charAt(var21)) ? var21 - 1 : var21).trim() + var20;
          synchronized (ELLIPSE_CACHE) {
             ELLIPSE_CACHE.put(var18, var23);
             int var13 = ellipseFastCursor;

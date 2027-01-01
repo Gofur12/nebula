@@ -382,6 +382,16 @@ public final class StreamHudRenderer {
    }
 
    public static void render2D(class_332 var0, NebulaConfig var1, boolean var2, boolean var3) {
+      String previous = Gfx.hudFont;
+      Gfx.hudFont = ClientHudSkin.font();
+      try {
+         draw2D(var0, var1, var2, var3);
+      } finally {
+         Gfx.hudFont = previous;
+      }
+   }
+
+   private static void draw2D(class_332 var0, NebulaConfig var1, boolean var2, boolean var3) {
       if (var1 != null) {
          class_310 var4 = class_310.method_1551();
          long var5 = System.currentTimeMillis();
@@ -418,11 +428,11 @@ public final class StreamHudRenderer {
             float var13 = Math.max(0.25F, Math.min(1.0F, var1.streamHudOpacity));
             UiTheme var14 = ThemeRenderer.getTheme();
             String var15 = resolveFont(var1);
-            boolean var16 = var1.chatUiStyle() == NebulaConfig.StreamChatUiStyle.CHAT_BUBBLE_3D;
+            boolean var16 = var1.enable3dChatBubbles && var1.chatUiStyle() == NebulaConfig.StreamChatUiStyle.CHAT_BUBBLE_3D;
             boolean var17 = false && var1.glassDeckLiveFeed;
             boolean var18 = (!var16 || var2 || var7)
                && (!var17 || var2 || var7)
-               && (var20 && (var1.streamChatHud || !var10) || (var1.streamChatHud || var7) && (!var1.streamChat3dMode || var2 || var7));
+               && (var20 && (var1.streamChatHud || !var10) || (var1.streamChatHud || var7) && (!var1.streamChat3dMode || !var1.enable3dChatBubbles || var2 || var7));
             if (var18) {
                renderChat2D(var0, var1, var14, var15, var11, var12, var5, var13, var2 || var7, var3);
             } else {
@@ -1422,7 +1432,7 @@ public final class StreamHudRenderer {
 
    public static void renderWorld3D(class_4587 var0, class_4597 var1) {
       NebulaConfig var2 = ConfigManager.get();
-      if (var2 != null && var2.enabled && var2.streamChatHud && var2.streamChat3dMode && !Hud.hideForScreenshot) {
+      if (var2 != null && var2.enabled && var2.streamChatHud && var2.streamChat3dMode && var2.enable3dChatBubbles && !Hud.hideForScreenshot) {
          if (StreamBridgeManager.get().isActivated() && var2.streamBridgeEnabled) {
             tickPipeline();
             class_310 var3 = class_310.method_1551();
@@ -1675,6 +1685,8 @@ public final class StreamHudRenderer {
    static void drawThemedBox(class_332 var0, NebulaConfig var1, UiTheme var2, float var3, float var4, float var5, float var6, float var7, float var8, int var9) {
       if (var1 != null && DimensionUiFrames.isThemed(var1.streamFrame())) {
          DimensionUiFrames.drawFramedBox(var0, var1.streamFrame(), var3, var4, var5, var6, var7, 1.0F, var8, var9, ExtraHud.round(), false);
+      } else if (var1 != null && ClientHudSkin.panel(var0, var3, var4, var5, var6, var8, var9)) {
+         return;
       } else if (ThemeRenderer.isGlassTheme()) {
          int var15 = ThemeRenderer.getReGlassPanelTop();
          int var11 = ThemeRenderer.getReGlassPanelBot();
@@ -2162,6 +2174,10 @@ public final class StreamHudRenderer {
                   var7 = var4.lastIndexOf(32, var6);
                   if (var7 > 4) {
                      var6 = var7;
+                  }
+                  // Jangan membelah pasangan surrogate (emoji).
+                  if (var6 > 1 && var6 < var4.length() && Character.isLowSurrogate(var4.charAt(var6))) {
+                     var6--;
                   }
 
                   this.lines[var5++] = var4.substring(0, var6).trim();
