@@ -28,10 +28,12 @@ import java.util.WeakHashMap;
 public final class CosmeticRenderer {
     private static final Set<Object> LOCAL_STATES = Collections.newSetFromMap(new WeakHashMap<>());
 
+    private static final java.util.Map<Object,java.util.UUID> OWNERS = new WeakHashMap<>();
     private CosmeticRenderer() {}
 
     /** Called while render states are extracted, so submit() can tell the local avatar apart. */
     public static void markIfLocal(Entity entity, Object renderState) {
+        OWNERS.put(renderState, entity.getUUID());
         if (entity == Minecraft.getInstance().player) LOCAL_STATES.add(renderState);
         else LOCAL_STATES.remove(renderState);
     }
@@ -46,17 +48,26 @@ public final class CosmeticRenderer {
         if (!NebulaConfig.get().cosmeticsEnabled || state.isInvisible) return;
         CosmeticMotion.update();
         for (CosmeticCategory cat : CosmeticCategory.values()) {
-            if (cat.requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) continue;
+            boolean local = isLocal(state);
+            if (local && cat.requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) continue;
             // Avoid drawing a second cape through the equipped vanilla elytra.
             var player = Minecraft.getInstance().player;
             boolean wearingElytra = player != null && player.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA);
             if (wearingElytra && (cat == CosmeticCategory.CAPE_MINECRAFT
                     || cat == CosmeticCategory.CAPE_SKINPACK || cat == CosmeticCategory.JUBAH)) continue;
-            CosmeticModel m = CosmeticManager.enabledModel(cat);
+            CosmeticModel m = null;
+            if (local) m = CosmeticManager.enabledModel(cat);
+            else {
+                java.util.UUID owner = OWNERS.get(state);
+                if (owner != null) for (String id : CosmeticPresence.ids(owner)) {
+                    CosmeticModel candidate = CosmeticManager.find(id);
+                    if (candidate != null && candidate.category() == cat) { m = candidate; break; }
+                }
+            }
             if (m == null) continue;
             Identifier tex = CosmeticTextures.textureId(m);
             if (tex == null) continue;
-            CosmeticTransform t = CosmeticManager.transformOf(m.id());
+            CosmeticTransform t = local ? CosmeticManager.transformOf(m.id()) : m.defaultTransform();
             ModelPart part = cat.anchor == CosmeticCategory.Anchor.HEAD ? model.head : model.body;
 
             stack.pushPose();
