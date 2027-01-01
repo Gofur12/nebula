@@ -140,14 +140,12 @@ public final class ModulePage {
             e("Auto Farm", "Harvest and replant mature crops within reach (stops if a player is near or inventory is full)"),
             e("Auto Mining", "Tunnel in a chosen direction and mine visible ores within reach"),
             e("Trigger Bot", "Attack when the crosshair is on a valid target and the cooldown is full")
-        ),
-        Page.PVP, dev.nebula.client.runtime.PvpModules.MODULES.stream()
-            .map(m -> new Entry(m.id(), m.name(), m.detail())).toList()
+        )
     );
 
     /** Pages whose modules only run where the Server Policy Gate allows them and are never enabled in bulk. */
     private static boolean gated(Page p) {
-        return p == Page.AUTOMATION || p == Page.MACRO || p == Page.PVP;
+        return p == Page.AUTOMATION || p == Page.MACRO;
     }
 
     private ModulePage() {}
@@ -258,85 +256,6 @@ public final class ModulePage {
     }
 
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
-
-        if (page == Page.COMBAT) {
-            String combatScroll = "scroll:combat-info";
-            int combatTop = ui.beginScroll(combatScroll, x, y, w, h);
-            int combatX = x + 4, combatW = w - 14, combatY = combatTop + 3;
-            combatY = AutomationPage.header(ui, st, page, combatX, combatY, combatW);
-            combatY = ui.paragraph("Combat catalogue: 30 client modules. Features use ordinary client interactions where applicable; server permissions, reach checks, anti-cheat and server validation determine whether block placement, attacks or movement changes are accepted. BedAura is detection-only, Burrow is preparation-only, and Quiver is an ammunition warning.",
-                    combatX + 3, combatY, combatW - 6, Ui.DIM);
-            combatY += 6;
-            int bulkGap = 6, bulkW = (combatW - bulkGap) / 2;
-            if (ui.button("combat:enable-all", combatX, combatY, bulkW, 19, "Enable All", true)) {
-                for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
-                    if (!PremiumLicense.requiresPremium(module.id()) || PremiumLicense.isActive())
-                        ui.cfg.moduleStates.put(module.id(), true);
-                }
-                save(ui.cfg);
-                st.toast("All Combat modules enabled", false);
-            }
-            if (ui.button("combat:disable-all", combatX + bulkW + bulkGap, combatY, bulkW, 19, "Disable All", false)) {
-                for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
-                    ui.cfg.moduleStates.put(module.id(), false);
-                }
-                save(ui.cfg);
-                st.toast("All Combat modules disabled", false);
-            }
-            combatY += 24;
-            for (dev.nebula.client.runtime.PvpModules.Mod module : dev.nebula.client.runtime.PvpModules.MODULES) {
-                boolean on = ui.cfg.moduleStates.getOrDefault(module.id(), false);
-                int cardHeight = 38 + module.opts().size() * 31;
-                ui.card(combatX, combatY, combatW, cardHeight, 8, on);
-                ui.text(ui.fit(module.name(), combatW - 48), combatX + 8, combatY + 5, on ? Ui.TEXT : Ui.DIM);
-                boolean next = ui.toggle("pvp:toggle:" + module.id(), combatX + combatW - 27, combatY + 5, on);
-                if (next != on) {
-                    if (next && PremiumLicense.requiresPremium(module.id()) && !PremiumLicense.isActive()) {
-                        st.toast("Premium license required", true); st.page = Page.PREMIUM_LICENSE;
-                    } else { ui.cfg.moduleStates.put(module.id(), next); save(ui.cfg); }
-                }
-                ui.text(ui.fit(module.detail(), combatW - 16), combatX + 8, combatY + 19, Ui.dim(0.72f));
-                int optionY = combatY + 36;
-                for (dev.nebula.client.runtime.PvpModules.Opt option : module.opts()) {
-                    if (option.choices() != null && option.choices().length > 0) {
-                        ui.text(option.label(), combatX + 8, optionY + 3, Ui.TEXT);
-                        int value = dev.nebula.client.runtime.PvpModules.get(option.key());
-                        String[] choices = option.choices();
-                        int selected = Math.max(0, Math.min(choices.length - 1, value));
-                        String choiceLabel = choices[selected];
-                        if (ui.button("pvp:choice:" + option.key(), combatX + combatW - 116,
-                                optionY, 108, 22, choiceLabel, false)) {
-                            dev.nebula.client.runtime.PvpModules.set(option.key(), (selected + 1) % choices.length);
-                            save(ui.cfg);
-                        }
-                    } else if (option.toggle()) {
-                        ui.text(option.label(), combatX + 8, optionY + 3, Ui.TEXT);
-                        boolean value = dev.nebula.client.runtime.PvpModules.get(option.key()) != 0;
-                        boolean changed = ui.toggle("pvp:option:" + option.key(), combatX + combatW - 27, optionY + 1, value);
-                        if (changed != value) {
-                            dev.nebula.client.runtime.PvpModules.set(option.key(), changed ? 1 : 0);
-                            save(ui.cfg);
-                        }
-                    } else {
-                        ui.text(option.label(), combatX + 8, optionY + 2, Ui.TEXT);
-                        int value = dev.nebula.client.runtime.PvpModules.get(option.key());
-                        int updated = ui.slider("pvp:option:" + option.key(), combatX + 8, optionY + 14,
-                                combatW - 56, value, option.min(), option.max());
-                        ui.textRight(updated + option.suffix(), combatX + combatW - 8, optionY + 15, Ui.DIM);
-                        if (updated != value) {
-                            dev.nebula.client.runtime.PvpModules.set(option.key(), updated);
-                            save(ui.cfg);
-                        }
-                    }
-                    optionY += 30;
-                }
-                String status = dev.nebula.client.runtime.NebulaPvp.status(module.id());
-                ui.text(ui.fit("Status: " + status, combatW - 16), combatX + 8, combatY + cardHeight - 13, Ui.DIM);
-                combatY += cardHeight + 5;
-            }
-            ui.endScroll(combatScroll, x, y, w, h, combatY + 4);
-            return;
-        }
 
         List<Entry> entries = CATALOG.getOrDefault(page, List.of());
         String scrollId = "scroll:modules:" + page.name();
