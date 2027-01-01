@@ -56,18 +56,19 @@ public final class CosmeticRenderer {
             if (wearingElytra && (cat == CosmeticCategory.CAPE_MINECRAFT
                     || cat == CosmeticCategory.CAPE_SKINPACK || cat == CosmeticCategory.JUBAH)) continue;
             CosmeticModel m = null;
+            CosmeticTransform remoteTransform = null;
             if (local) m = CosmeticManager.enabledModel(cat);
             else {
                 java.util.UUID owner = OWNERS.get(state);
-                if (owner != null) for (String id : CosmeticPresence.ids(owner)) {
-                    CosmeticModel candidate = CosmeticManager.find(id);
-                    if (candidate != null && candidate.category() == cat) { m = candidate; break; }
+                if (owner != null) for (var entry : CosmeticPresence.entries(owner)) {
+                    CosmeticModel candidate = CosmeticManager.find(entry.id());
+                    if (candidate != null && candidate.category() == cat) { m = candidate; remoteTransform = entry.transform(); break; }
                 }
             }
             if (m == null) continue;
             Identifier tex = CosmeticTextures.textureId(m);
             if (tex == null) continue;
-            CosmeticTransform t = local ? CosmeticManager.transformOf(m.id()) : m.defaultTransform();
+            CosmeticTransform t = local ? CosmeticManager.transformOf(m.id()) : remoteTransform != null ? remoteTransform : m.defaultTransform();
             ModelPart part = cat.anchor == CosmeticCategory.Anchor.HEAD ? model.head : model.body;
 
             stack.pushPose();
