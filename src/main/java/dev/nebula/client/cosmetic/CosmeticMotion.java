@@ -206,7 +206,14 @@ final class CosmeticMotion {
                     uv[n * 8 + c * 2] = mix(g.uv[q * 8 + from[c] * 2], g.uv[q * 8 + to[c] * 2], f[c]);
                     uv[n * 8 + c * 2 + 1] = mix(g.uv[q * 8 + from[c] * 2 + 1], g.uv[q * 8 + to[c] * 2 + 1], f[c]);
                 }
-                float angle = th[Math.min(CAPE_STEPS, Math.round((a + b) / 2f * CAPE_STEPS))];
+                // Sample the actual height of this face, including unsplit top/bottom faces.
+                float midY = 0f;
+                for (int c = 0; c < 4; c++) {
+                    midY += mix(g.pos[p + from[c] * 3 + 1], g.pos[p + to[c] * 3 + 1], f[c]) * 0.25f;
+                }
+                float sample = Mth.clamp(midY / CAPE_LEN, 0f, 1f) * CAPE_STEPS;
+                int idx = Math.min(CAPE_STEPS - 1, (int) sample);
+                float angle = mix(th[idx], th[idx + 1], sample - idx);
                 float ny = g.nrm[q * 3 + 1], nz = g.nrm[q * 3 + 2];
                 nrm[n * 3] = g.nrm[q * 3];
                 nrm[n * 3 + 1] = ny * Mth.cos(angle) - nz * Mth.sin(angle);
