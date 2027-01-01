@@ -141,7 +141,7 @@ public final class CosmeticRaster {
                 double py = (mesh.pos()[q * 12 + k * 3 + 1] - cat.modelY) * t.scale;
                 double pz = (mesh.pos()[q * 12 + k * 3 + 2] - cat.modelZ) * t.scale;
                 double ix = idleR[0] * px + idleR[1] * py + idleR[2] * pz;
-                double iy = idleR[3] * px + idleR[4] * py + idleR[5] * pz - lift * t.scale;
+                double iy = idleR[3] * px + idleR[4] * py + idleR[5] * pz - lift;
                 double iz = idleR[6] * px + idleR[7] * py + idleR[8] * pz;
                 v[k * 3] = (float) (R[0] * ix + R[1] * iy + R[2] * iz - t.x * 16 + cat.playerX);
                 v[k * 3 + 1] = (float) (R[3] * ix + R[4] * iy + R[5] * iz - t.y * 16 + cat.playerY);
