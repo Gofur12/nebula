@@ -935,7 +935,7 @@ public final class VisualEffects {
         }
     }
 
-    private static int alpha(int argb, float mul) {
+    private static int alpha(int argb, double mul) {
         int a = (int) ((argb >>> 24) * Math.max(0, Math.min(1, mul)));
         return (argb & 0x00FFFFFF) | (a << 24);
     }
@@ -964,7 +964,7 @@ public final class VisualEffects {
                 double a = from + (to - from) * i / steps, b = from + (to - from) * (i + 1) / steps;
                 Vec3 da = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
                 Vec3 db = u.scale(Math.cos(b)).add(v.scale(Math.sin(b)));
-                quad(c.add(da.scale(inward)), c.add(db.scale(in)), c.add(db.scale(out)), c.add(da.scale(out)), cIn, cOut);
+                quad(c.add(da.scale(in)), c.add(db.scale(in)), c.add(db.scale(out)), c.add(da.scale(out)), cIn, cOut);
             }
         }
 
