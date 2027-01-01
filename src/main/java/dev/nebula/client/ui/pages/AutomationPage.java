@@ -35,7 +35,7 @@ final class AutomationPage {
             ui.text(ui.fit("Status: " + NebulaAutomation.farmStatus(), pw - 6), px + 3, cy, Ui.DIM);
             cy += 14;
             cy = slider(ui, "auto:farm-radius", "Search radius around you", px, cy, pw,
-                    cfg.farmRadius, 1, 12, " blocks", v -> cfg.farmRadius = v);
+                    cfg.farmRadius, 5, 20, " blocks", v -> cfg.farmRadius = v);
             ui.text("Crops to harvest (tap to toggle)", px + 3, cy, Ui.DIM);
             cy += 14;
             String[] farmCropNames = {"Wheat", "Carrots", "Potatoes", "Beetroot"};
@@ -51,7 +51,7 @@ final class AutomationPage {
             }
             cy += 25;
             cy = ui.paragraph("Harvests only the selected mature crops, then replants the same crop using its matching item. "
-                    + "Keep the matching seeds/items in your hotbar. It skips crops it cannot reach without wading through water, "
+                    + "Keep matching seeds/items in your inventory. It skips crops it cannot reach without wading through water, "
                     + "and stops if another player is within 8 blocks, the inventory is full, or it meets lava or a ledge.",
                     px + 2, cy, pw - 4, Ui.DIM);
             cy += 4;
