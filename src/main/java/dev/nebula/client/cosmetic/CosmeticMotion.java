@@ -12,6 +12,7 @@ final class CosmeticMotion {
     private static float capeAngle = 0.12f, capeVel, fwd, fwdVel, side, sideVel, lastYaw, lastHeadYaw;
     private static float speed, headPitch;
     private static long last;
+    private static Object lastPlayer;
 
     private static final float CAPE_Z = 2f;      // cape hangs from the shoulder edge, model pixels
     private static final float CAPE_LEN = 16f;
@@ -27,8 +28,18 @@ final class CosmeticMotion {
     static void update() {
         long now = System.nanoTime();
         float dt = (now - last) / 1_000_000_000f;
-        if (dt < 0.004f) return;
         var p = Minecraft.getInstance().player;
+        if (p != lastPlayer) {
+            lastPlayer = p;
+            last = 0;
+            capeAngle = 0.12f;
+            capeVel = fwd = fwdVel = side = sideVel = speed = headPitch = flight = 0f;
+            flightTick = Integer.MIN_VALUE;
+            CLOTH.clear();
+            CUSTOM.clear();
+            dt = 0f;
+        }
+        if (last != 0 && dt < 0.004f) return;
         float ahead = 0f, right = 0f, turn = 0f, fall = 0f, run = 0f;
         boolean fresh = last == 0 || dt > 0.25f;
         last = now;
@@ -48,7 +59,10 @@ final class CosmeticMotion {
             run = Math.min(1f, (float) Math.hypot(v.x, v.z) * 4f);
             headPitch = p.getXRot() * Mth.DEG_TO_RAD;
         }
-        if (fresh) return;
+        if (fresh) {
+            capeVel = fwdVel = sideVel = 0f;
+            return;
+        }
         speed += (run - speed) * Math.min(1f, dt * 6f);
 
         float t = time();
