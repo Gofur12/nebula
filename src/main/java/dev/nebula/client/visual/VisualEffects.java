@@ -26,6 +26,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -46,6 +47,21 @@ public final class VisualEffects {
             this.label = label;
             this.life = life;
             this.id = "kill_" + name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    public enum Crit {
+        STAR("Crit: Ledakan Bintang", 0xFFFFD860), BOLT("Crit: Petir", 0xFFA890FF),
+        SHARD("Crit: Pecahan Kristal", 0xFF50E0E8), VOID("Crit: Lubang Void", 0xFFE04090),
+        ALIEN("Crit: Cincin Alien", 0xFF8CFF50);
+
+        public final String label, id;
+        final int color;
+
+        Crit(String label, int color) {
+            this.label = label;
+            this.color = color;
+            this.id = "crit_" + name().toLowerCase(Locale.ROOT);
         }
     }
 
@@ -73,6 +89,10 @@ public final class VisualEffects {
     private static final Map<LivingEntity, Integer> targets = new HashMap<>();
     private static final List<KillFx> kills = new ArrayList<>();
     private static int ticks;
+    private static final int CRIT_LIFE = 16, COMBO_WINDOW = 60;
+    private record CritFx(Vec3 pos, int combo, int start) {}
+    private static final List<CritFx> crits = new ArrayList<>();
+    private static int combo, lastCrit = -COMBO_WINDOW;
     private static boolean punchy;
 
     // Panggil sekali dari onInitializeClient()
@@ -80,6 +100,17 @@ public final class VisualEffects {
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (player == Minecraft.getInstance().player && entity instanceof LivingEntity living) {
                 targets.put(living, 100);
+                // perkiraan syarat crit vanilla di sisi client
+                boolean crit = player.getAttackStrengthScale(0.5f) > 0.9f && player.fallDistance > 0
+                        && !player.onGround() && !player.onClimbable() && !player.isInWater()
+                        && !player.isPassenger() && !player.isSprinting() && !player.hasEffect(MobEffects.BLINDNESS);
+                if (crit) {
+                    combo = ticks - lastCrit <= COMBO_WINDOW ? combo + 1 : 1;
+                    lastCrit = ticks;
+                    crits.add(new CritFx(living.position().add(0, living.getBbHeight() * 0.65, 0), combo, ticks));
+                } else {
+                    combo = 0;
+                }
             }
             return InteractionResult.PASS;
         });
@@ -97,9 +128,12 @@ public final class VisualEffects {
         if (client.player == null || client.level == null) {
             targets.clear();
             kills.clear();
+            crits.clear();
+            combo = 0;
             return;
         }
         ticks++;
+        crits.removeIf(c -> ticks - c.start >= CRIT_LIFE);
         kills.removeIf(k -> ticks - k.start >= k.type.life);
 
         targets.entrySet().removeIf(entry -> {
@@ -267,6 +301,12 @@ public final class VisualEffects {
             drawKill(k, age, t, fade, cam, glow, solid);
         }
 
+        for (CritFx c : crits) {
+            float age = ticks - c.start + partial;
+            for (Crit style : Crit.values()) {
+                if (enabled(style.id)) drawCrit(style, c, Math.min(1, age / CRIT_LIFE), cam, glow, solid);
+            }
+        }
         boolean punchyHand = punchy && PunchyTrail.drawsHand();
         for (Swing swing : Swing.values()) {
             if (!enabled(swing.id) || !holdsWeapon(client)) continue;
@@ -373,6 +413,199 @@ public final class VisualEffects {
                     glow.star(at, cam, size * 3, alpha(0xFFFFFFFF, fade));
                 }
             }
+        }
+    }
+
+    private static void drawCrit(Crit style, CritFx fx, float t, Vec3 cam, Pen glow, Pen solid) {
+        double power = 1 + 0.22 * (Math.min(fx.combo, 6) - 1), out = (1 - Math.pow(1 - t, 3)) * power * 0.5;
+        float fade = 1 - t * t;
+        Vec3 p = fx.pos;
+        Vec3 face = cam.subtract(p).normalize(), side = face.cross(Y).normalize(), top = side.cross(face);
+        int count = 6 + 3 * Math.min(fx.combo, 6);
+
+        switch (style) {
+            case STAR -> {
+                // bintang lima sudut 3D yang terlontar berputar, dengan ekor cahaya
+                star3d(p.add(face.scale(0.2)), side, top, face, 0.34 * power * Math.sin(Math.PI * Math.min(1, t * 1.4)),
+                        t * 3, 0xFFFFE070, plasma);
+                for (int i = 0; i < count; i++) {
+                    double a = i * 2.39996;
+                    Vec3 dir = side.scale(Math.cos(a)).add(top.scale(Math.sin(a))).add(face.scale(Math.sin(i * 7) * 0.4));
+                    Vec3 at = p.add(dir.scale(out * 1.5));
+                    star3d(at, side, top, face, 0.11 * fade, t * 9 + i, i % 2 == 0 ? style.color : 0xFFFFA030, plasma);
+                    glow.tube(p.add(dir.scale(out * 0.7)), at, 0.002, 0.03 * fade, 0x00FFD860, alpha(0xC0FFD860, fade));
+                }
+                glow.ring(p, side, top, out * 1.5, out * 1.65, 0, Math.PI * 2, 32, alpha(style.color, fade), 0x00FFD860);
+            }
+            case BOLT -> {
+                // sambaran dari atas dengan cabang, lalu listrik merambat di sekitar target
+                if (t < 0.7 && (int) (t * 16) % 3 != 2) {
+                    Vec3 sky = p.add(0, 1.8, 0), prev = sky;
+                    for (int j = 1; j <= 8; j++) {
+                        double jag = j == 8 ? 0 : Math.sin(j * 29 + (int) (t * 16) * 7 + fx.start) * 0.22;
+                        Vec3 next = sky.lerp(p, j / 8.0).add(side.scale(jag));
+                        solid.flesh(prev, next, 0.03, 0.022, 0xFFFFFFFF);
+                        glow.tube(prev, next, 0.1, 0.08, 0x909060FF, 0x909060FF);
+                        if (j % 2 == 0) {
+                            Vec3 fork = next.add(side.scale(j % 4 == 0 ? 0.35 : -0.35)).add(0, -0.25, 0);
+                            solid.flesh(next, fork, 0.015, 0.001, 0xFFD0C0FF);
+                        }
+                        prev = next;
+                    }
+                }
+                for (int i = 0; i < count; i++) {
+                    double a = i * 2.39996 + t * 5;
+                    Vec3 prev = p.add(Math.cos(a) * 0.35, Math.sin(i * 3) * 0.5, Math.sin(a) * 0.35);
+                    for (int j = 1; j <= 3; j++) {
+                        Vec3 next = prev.add(Math.sin(i * 13 + j * 5 + (int) (t * 20)) * 0.13 * power,
+                                Math.cos(i * 7 + j * 11 + (int) (t * 20)) * 0.13 * power,
+                                Math.sin(i * 5 + j * 17) * 0.1);
+                        solid.flesh(prev, next, 0.012 * fade, 0.008 * fade, 0xFFC8B0FF);
+                        prev = next;
+                    }
+                }
+                glow.ball(p, 0.3 * power * fade, 8, 12, 0, alpha(0x80A890FF, fade));
+            }
+            case SHARD -> {
+                // kristal bersegi enam pecah dan jatuh berputar
+                for (int i = 0; i < count + 4; i++) {
+                    double a = i * 2.39996, h = Math.sin(i * 5.7);
+                    Vec3 dir = new Vec3(Math.cos(a), h, Math.sin(a)).normalize();
+                    Vec3 at = p.add(dir.scale(out * (0.8 + (i % 3) * 0.35))).add(0, -t * t * 0.7, 0);
+                    Vec3 axis = new Vec3(Math.cos(t * 7 + i), Math.sin(t * 5 + i * 2), Math.sin(t * 6 + i)).normalize();
+                    double len = (0.08 + (i % 4) * 0.035) * power * fade;
+                    gem(at, axis, len, len * 0.38, i % 2 == 0 ? style.color : 0xFFB080FF, solid);
+                }
+                gem(p, Y, 0.45 * power * Math.max(0, 1 - t * 3), 0.17 * Math.max(0, 1 - t * 3), style.color, solid);
+            }
+            case VOID -> {
+                // lubang hitam mini: inti gelap, cincin foton, piringan gas, serpihan tersedot
+                double r = 0.23 * power * Math.sin(Math.PI * t);
+                solid.ball(p, r, 12, 18, 0, 0xFF000000);
+                streak.torus(p, side, top, r * 1.12, 0.018 * fade, 0xFFFFE8F0);
+                Vec3 tilt = top.scale(0.3).add(face.scale(0.95)).normalize();
+                int[] gas = {0xFFFFD0A0, 0xFFFF60A0, 0xE0A040E0, 0x905030C0};
+                for (int i = 0; i < 4; i++) {
+                    streak.torus(p, side, tilt, r * (1.6 + i * 0.45), 0.05 * fade * (1 - i * 0.18), gas[i]);
+                }
+                for (int i = 0; i < count * 2; i++) {
+                    double life = (t * 1.6 + i * 0.137) % 1, d = (1 - life) * power * 0.9, a = i * 2.4 + life * 8;
+                    Vec3 at = p.add(side.scale(Math.cos(a) * d)).add(tilt.scale(Math.sin(a) * d));
+                    gem(at, p.subtract(at).normalize(), 0.06 * fade * (0.4 + life), 0.012, 0xFFFF80C0, plasma);
+                }
+            }
+            case ALIEN -> {
+                // piring terbang mini menembakkan sinar, cincin bernode, kepala alien
+                Vec3 ufo = p.add(0, 0.95 + t * 0.2, 0);
+                metal.lathe(ufo, new double[][] {{0.02, -0.06}, {0.17, -0.04}, {0.36 * power, 0}, {0.16, 0.06},
+                        {0.02, 0.07}}, 20, t * 4, 0xFFC0CCE0);
+                solid.ball(ufo.add(0, 0.11, 0), 0.085, 7, 10, 0, 0xFF7CDB5A);
+                for (int e = -1; e <= 1; e += 2) {
+                    solid.ball(ufo.add(0, 0.12, 0).add(face.scale(0.075)).add(side.scale(e * 0.035)),
+                            0.028, 5, 8, 0, 0xFF050508);
+                }
+                glow.tube(p.add(0, -0.4, 0), ufo, 0.3 * power * fade, 0.08, alpha(0x308CFF50, fade), alpha(0xB0C8FF90, fade));
+                for (int i = 0; i < Math.min(fx.combo, 4) + 2; i++) {
+                    double h = (t * 1.5 + i * 0.22) % 1, r = (0.5 - h * 0.25) * power;
+                    Vec3 c = p.add(0, -0.4 + h * 1.2, 0);
+                    solid.torus(c, X, Z, r, 0.012 * fade, style.color);
+                    for (int n = 0; n < 6; n++) {
+                        double a = n * Math.PI / 3 + t * 6 + i;
+                        gem(c.add(Math.cos(a) * r, 0, Math.sin(a) * r), Y, 0.05 * fade, 0.022 * fade, 0xFF40FFD0, plasma);
+                    }
+                }
+            }
+        }
+        // di samping target (kanan layar), meloncat lalu melayang naik seperti angka damage MMORPG
+        Vec3 right = side.scale(-1);
+        double pop = Math.max(0, 1 - t * 5), hop = Math.sin(Math.min(1, t * 2.5) * Math.PI) * 0.18;
+        double size = 0.15 * (1 + 0.8 * pop) * Math.min(power, 1.7);
+        Vec3 at = p.add(right.scale(0.9 + 0.2 * out)).add(0, 0.1 + hop + t * 0.35, 0).add(face.scale(0.35));
+        number(fx.combo, at, right, top.add(right.scale(0.18)), face, size, fade, style.color, solid, glow);
+        for (int i = 0; i < 5; i++) {
+            double ang = i * 1.256 + t * 4;
+            Vec3 spark = at.add(right.scale(Math.cos(ang) * size * 4)).add(top.scale(Math.sin(ang) * size * 2.4));
+            plasma.ball(spark, size * 0.22 * fade, 2, 4, ang, style.color);
+        }
+    }
+
+    /** Bintang lima sudut bervolume: muka depan-belakang mengerucut ke tengah. */
+    private static void star3d(Vec3 c, Vec3 right, Vec3 up, Vec3 face, double size, double rot, int color, Pen pen) {
+        Vec3[] rim = new Vec3[10];
+        for (int i = 0; i < 10; i++) {
+            double a = rot + i * Math.PI / 5, r = i % 2 == 0 ? size : size * 0.42;
+            rim[i] = c.add(right.scale(Math.cos(a) * r)).add(up.scale(Math.sin(a) * r));
+        }
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 tip = c.add(face.scale(side * size * 0.35));
+            for (int i = 0; i < 10; i++) {
+                // warna selang-seling supaya seginya terlihat
+                int lit = i % 2 == 0 ? color : 0xFF000000 | ((color & 0x00FEFEFE) >> 1);
+                pen.quad(tip, tip, rim[(i + 1) % 10], rim[i], lit, lit);
+            }
+        }
+    }
+
+    /** Kristal bersegi enam dengan dua ujung runcing. */
+    private static void gem(Vec3 c, Vec3 axis, double len, double radius, int color, Pen pen) {
+        if (len < 0.004) return;
+        Vec3 u = axis.cross(Math.abs(axis.y) > 0.9 ? X : Y).normalize(), v = axis.cross(u);
+        for (int i = 0; i < 6; i++) {
+            double a = i * Math.PI / 3, b = (i + 1) * Math.PI / 3;
+            Vec3 p = c.add(u.scale(Math.cos(a) * radius)).add(v.scale(Math.sin(a) * radius));
+            Vec3 q = c.add(u.scale(Math.cos(b) * radius)).add(v.scale(Math.sin(b) * radius));
+            int dark = 0xFF000000 | ((color & 0x00FEFEFE) >> 1);
+            Vec3 top = c.add(axis.scale(len)), bottom = c.subtract(axis.scale(len));
+            pen.quad(top, top, q, p, i % 2 == 0 ? 0xFFFFFFFF : color, i % 2 == 0 ? color : dark);
+            pen.quad(bottom, bottom, p, q, dark, i % 2 == 0 ? dark : color);
+        }
+    }
+
+    /** Angka combo ber-ekstrusi: garis luar gelap, badan tebal berlapis, muka berwarna, dan kilap. */
+    private static void number(int value, Vec3 center, Vec3 right, Vec3 up, Vec3 face, double size, float fade,
+            int color, Pen solid, Pen glow) {
+        // tiap goresan: x1,y1,x2,y2 pada kisi lebar 1, tinggi -1..1
+        String[] glyphs = {
+            ".25,1 .75,1 1,.7 1,-.7 .75,-1 .25,-1 0,-.7 0,.7 .25,1", ".15,.6 .6,1 .6,-1",
+            "0,1 .75,1 1,.7 1,.25 .75,0 .25,0 0,-.25 0,-1 1,-1", "0,1 .75,1 1,.7 1,.25 .75,0 1,-.25 1,-.7 .75,-1 0,-1",
+            "0,1 0,0 1,0|1,1 1,-1", "1,1 0,1 0,0 .75,0 1,-.3 1,-.7 .75,-1 0,-1",
+            "1,1 .25,1 0,.7 0,-.7 .25,-1 .75,-1 1,-.7 1,-.25 .75,0 0,0", "0,1 1,1 1,.6 .35,-1",
+            ".25,1 .75,1 1,.7 .75,0 1,-.7 .75,-1 .25,-1 0,-.7 .25,0 0,.7 .25,1|.25,0 .75,0",
+            "1,0 .25,0 0,.25 0,.7 .25,1 .75,1 1,.7 1,-.7 .75,-1 0,-1"};
+        List<double[]> strokes = new ArrayList<>();
+        String digits = Integer.toString(Math.min(value, 99));
+        double x = -(digits.length() + 1) * 0.8;
+        for (char digit : digits.toCharArray()) {
+            for (String line : glyphs[digit - '0'].split("\\|")) {
+                String[] points = line.split(" ");
+                for (int i = 0; i + 1 < points.length; i++) {
+                    String[] from = points[i].split(","), to = points[i + 1].split(",");
+                    double y1 = Double.parseDouble(from[1]), y2 = Double.parseDouble(to[1]);
+                    // 0.18 = kemiringan huruf
+                    strokes.add(new double[] {x + Double.parseDouble(from[0]) + y1 * 0.18, y1,
+                            x + Double.parseDouble(to[0]) + y2 * 0.18, y2});
+                }
+            }
+            x += 1.5;
+        }
+        strokes.add(new double[] {x, -1, x + 0.9, 0.1});
+        strokes.add(new double[] {x + 0.16, 0.1, x + 0.74, -1});
+        double thick = size * 0.13 * fade;
+        int dark = 0xFF000000 | ((color & 0x00FEFEFE) >> 1);
+        for (double[] k : strokes) {
+            Vec3 from = center.add(right.scale(k[0] * size)).add(up.scale(k[1] * size));
+            Vec3 to = center.add(right.scale(k[2] * size)).add(up.scale(k[3] * size));
+            Vec3 back = face.scale(-thick * 4);
+            solid.flesh(from.add(back), to.add(back), thick * 1.7, thick * 1.7, 0xFF160820);
+            for (int layer = 3; layer >= 1; layer--) {
+                Vec3 depth = face.scale(-thick * layer * 0.9);
+                solid.flesh(from.add(depth), to.add(depth), thick * 1.15, thick * 1.15, dark);
+            }
+            plasma.flesh(from, to, thick, thick, color);
+            solid.box(from, thick * 1.7, thick * 1.7, thick * 1.7, color);
+            solid.box(to, thick * 1.7, thick * 1.7, thick * 1.7, color);
+            Vec3 shine = face.scale(thick * 1.05).add(up.scale(thick * 0.35));
+            glow.tube(from.add(shine), to.add(shine), thick * 0.22, thick * 0.22, 0xD0FFFFFF, 0xD0FFFFFF);
         }
     }
 

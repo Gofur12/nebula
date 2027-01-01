@@ -17,6 +17,10 @@ public final class VisualPage {
         for (VisualEffects.Kill kill : VisualEffects.Kill.values()) {
             cy = module(ui, st, px, cy, pw, kill.label, kill.id);
         }
+        cy = ui.section("Crit combo effects", px, cy + 4, pw);
+        for (VisualEffects.Crit crit : VisualEffects.Crit.values()) {
+            cy = module(ui, st, px, cy, pw, crit.label, crit.id);
+        }
         cy = ui.section("Swing effects", px, cy + 4, pw);
         for (VisualEffects.Swing swing : VisualEffects.Swing.values()) {
             cy = module(ui, st, px, cy, pw, swing.label, swing.id);
