@@ -27,6 +27,10 @@ final class OverlayEditor implements ExternalHudEditor {
         ExternalHudEditor.Holder.current = new OverlayEditor();
     }
 
+    void select(String id) {
+        selected = id;
+    }
+
     private OverlayItem selected() {
         OverlayItem item = selected == null ? null : OverlayManager.store().find(selected);
         return item != null && item.enabled ? item : null;

@@ -25,6 +25,7 @@ final class OverlayScreen extends Screen {
     private String selected;
     private long lastNanos = System.nanoTime();
     private long lastScan;
+    private int knownCount = OverlayManager.store().items().size();
 
     OverlayScreen(Screen parent) {
         super(Component.literal("Custom Overlay"));
@@ -63,6 +64,10 @@ final class OverlayScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         scan();
+        // overlay yang baru selesai diimpor langsung dipilih
+        var all = OverlayManager.store().items();
+        if (all.size() > knownCount) selected = all.get(all.size() - 1).id;
+        knownCount = all.size();
         long now = System.nanoTime();
         float dt = (now - lastNanos) / 1_000_000_000f;
         lastNanos = now;
@@ -84,8 +89,8 @@ final class OverlayScreen extends Screen {
         OverlayItem item = selected == null ? null : OverlayManager.store().find(selected);
         int x = 26 + listW, w = width - x - 18;
         if (item == null) {
-            ui.text(ui.fit("Pilih overlay, atau taruh PNG/JPG/MP4 di", w), x, 40, Ui.DIM);
-            ui.text(ui.fit("config/nebula/overlays/import", w), x, 52, Ui.DIM);
+            ui.text(ui.fit("Tekan \"Pilih file\" untuk menambah PNG/JPG/MP4,", w), x, 40, Ui.DIM);
+            ui.text(ui.fit("atau pilih overlay di daftar kiri.", w), x, 52, Ui.DIM);
         } else {
             renderSettings(g, item, x, 36, w, height - 52);
         }
@@ -99,10 +104,16 @@ final class OverlayScreen extends Screen {
             if (ui.button("ov-item-" + item.id, x, cy, w - 6, 18, label, item.id.equals(selected))) selected = item.id;
             cy += 21;
         }
+        if (!OverlayImporter.running()) {
+            if (ui.button("ov-pick", x, cy, w - 6, 18, OverlayFiles.busy() ? "Memilih..." : "+ Pilih file", true)) {
+                OverlayFiles.pick(this);
+            }
+            cy += 21;
+        }
         cy += 6;
         String status = OverlayImporter.status();
         if (OverlayImporter.running()) status += " " + Math.round(OverlayImporter.progress() * 100) + "%";
-        ui.text(ui.fit(status.isEmpty() ? "Import dari folder:" : status, w - 6), x, cy, Ui.DIM);
+        ui.text(ui.fit(status.isEmpty() ? (files.isEmpty() ? "" : "Dari folder import:") : status, w - 6), x, cy, Ui.DIM);
         cy += 13;
         if (OverlayImporter.running()) {
             if (ui.button("ov-cancel", x, cy, w - 6, 18, "Batalkan", false)) OverlayImporter.cancel();
@@ -155,6 +166,13 @@ final class OverlayScreen extends Screen {
             OverlayManager.later(() -> OverlayManager.delete(item));
         }
         cy += 24;
+        if (item.enabled) {
+            if (ui.button("ov-place", x, cy, inner, 18, "Geser / ubah ukuran", true)) {
+                String id = item.id;
+                OverlayManager.later(() -> Minecraft.getInstance().setScreen(new OverlayPlaceScreen(this, id)));
+            }
+            cy += 24;
+        }
 
         item.opacity = percent("Opasitas", "ov-op", x, cy, inner, item.opacity, 5, 100);
         cy += 20;
