@@ -760,6 +760,8 @@ public final class NebulaAutomation {
         if (p.getInventory().getFreeSlot()<0) { stopModule(mc,AUTO_FARM,"Auto Farm","inventory is full"); return; }
         if (farmBreaking!=null) {
             if (level.getBlockState(farmBreaking).isAir()) {
+                // Small, local harvest feedback; no explosion or screen overlay.
+                farmEffect(mc, farmBreaking, true);
                 farmReplant=farmBreaking; farmBreaking=null;
             } else if (ticks - farmBreakStarted > 60) {
                 mc.gameMode.stopDestroyBlock();
@@ -815,6 +817,7 @@ public final class NebulaAutomation {
                     new BlockHitResult(Vec3.atCenterOf(soil).add(0,0.5,0),Direction.UP,soil,false));
                 if (result.consumesAction()) {
                     p.swing(InteractionHand.MAIN_HAND);
+                    farmEffect(mc, at, false);
                     farmStatus="Active: replanted crop";
                     farmReplant=null;
                 } else farmStatus="Waiting: replant interaction rejected";
@@ -837,6 +840,8 @@ public final class NebulaAutomation {
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
         BlockPos empty=null; double emptyDist=Double.MAX_VALUE;
         int markers=0;
+        // A sparse, three-dimensional pulse around the player, not a flat HUD circle.
+        farmScanPulse(mc);
         boolean matureOutsideReach=false;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
             if (dx*dx+dz*dz>r*r) continue;
@@ -850,11 +855,12 @@ public final class NebulaAutomation {
             }
             if(!(st.getBlock() instanceof CropBlock crop)||seedFor(st)==null
                     || (cfg.farmCrops & farmCropBit(st)) == 0) continue;
-            // Sparse local scan pulses; never force-load chunks or spawn a particle per block.
-            if (markers < 24 && ((pos.asLong() + ticks/10) & 7L) == 0) {
+            // Only a few visible crops receive a small marker per scan.
+            if (markers < 12 && farmVisible(mc, pos) && ((pos.asLong() + ticks/10) & 7L) == 0) {
                 Vec3 v=Vec3.atCenterOf(pos);
-                level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
-                        v.x, v.y+0.25, v.z, 0, 0.01, 0);
+                var particle = crop.isMaxAge(st) ? net.minecraft.core.particles.ParticleTypes.END_ROD
+                        : net.minecraft.core.particles.ParticleTypes.WAX_ON;
+                level.addParticle(particle, v.x, v.y+0.35, v.z, 0, 0.005, 0);
                 markers++;
             }
             if (!crop.isMaxAge(st)) continue;
@@ -889,6 +895,35 @@ public final class NebulaAutomation {
         mc.gameMode.startDestroyBlock(best,Direction.UP);
         p.swing(InteractionHand.MAIN_HAND);
         farmStatus="Active: started harvesting";
+    }
+
+    /** Low-density 3D pulse, bounded independently of scan radius. */
+    private static void farmScanPulse(Minecraft mc) {
+        if (mc.level == null || mc.player == null) return;
+        double phase = (ticks % 80) / 80.0;
+        double radius = 0.8 + phase * 2.2;
+        Vec3 center = mc.player.position();
+        for (int i = 0; i < 12; i++) {
+            double angle = i * Math.PI / 6.0 + phase * 0.35;
+            double y = center.y + 0.22 + 0.16 * Math.sin(angle * 2.0 + phase * Math.PI);
+            mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                    center.x + Math.cos(angle) * radius, y, center.z + Math.sin(angle) * radius,
+                    0, 0.002, 0);
+        }
+    }
+
+    /** Brief feedback only after a successful harvest or planting interaction. */
+    private static void farmEffect(Minecraft mc, BlockPos pos, boolean harvest) {
+        if (mc.level == null) return;
+        Vec3 center = Vec3.atCenterOf(pos);
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3.0;
+            double dx = Math.cos(angle), dz = Math.sin(angle);
+            mc.level.addParticle(harvest ? net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER
+                            : net.minecraft.core.particles.ParticleTypes.END_ROD,
+                    center.x + dx * 0.22, center.y + 0.05 + (i % 3) * 0.09, center.z + dz * 0.22,
+                    dx * 0.015, 0.025, dz * 0.015);
+        }
     }
 
     private static void releaseFarmWalk(Minecraft mc) {
