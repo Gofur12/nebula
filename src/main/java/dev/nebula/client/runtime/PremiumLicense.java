@@ -99,7 +99,32 @@ public final class PremiumLicense {
     public static String status(){return status;}
     public static long expiresAt(){return NebulaConfig.get().premiumExpiresAt;}
     public static boolean requiresPremium(String id){
-        return "god_mode".equals(id)||"auto_farm".equals(id)||"bowaimbot".equals(id)||"aimassist".equals(id);
+        return id != null && switch (id) {
+            case "god_mode", "auto_farm", "auto_mining", "trigger_bot", "bowaimbot", "aimassist",
+                 "nebula_status_bars",
+                 "health_hud",
+                 "absorption_hud",
+                 "armor_hud",
+                 "hunger_hud",
+                 "saturation_display",
+                 "experience_hud",
+                 "level_display",
+                 "coordinates",
+                 "biome_display",
+                 "dimension_display",
+                 "facing_direction",
+                 "player_speed",
+                 "ping_display",
+                 "fps_display",
+                 "playtime_display",
+                 "player_information_hud",
+                 "inventory_status",
+                 "totem_counter",
+                 "golden_apple_counter",
+                 "potion_counter",
+                 "selected_item_display" -> true;
+            default -> false;
+        };
     }
     public static void activate(String rawKey){
         String key=rawKey==null?"":rawKey.trim().toUpperCase(java.util.Locale.ROOT);

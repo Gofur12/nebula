@@ -20,6 +20,15 @@ public final class Pages {
     private Pages() {}
 
     public static void render(Ui ui, UiState st, Page page, int x, int y, int w, int h) {
+        if ((page == Page.PLAYER || page == Page.AUTOMATION)
+                && !dev.nebula.client.runtime.PremiumLicense.isActive()) {
+            ui.card(x + 4, y + 4, w - 12, 62, 9, true);
+            ui.text(page.title + " — Premium", x + 12, y + 12, Ui.TEXT);
+            ui.text("Premium license required", x + 12, y + 28, Ui.DIM);
+            if (ui.button("premium:open:" + page.name(), x + 12, y + 43, w - 28, 17, "Open Premium", false))
+                st.page = Page.PREMIUM_LICENSE;
+            return;
+        }
         switch (page) {
             case HOME -> home(ui, st, x, y, w, h);
             case VISUAL -> VisualPage.render(ui, st, x, y, w, h);

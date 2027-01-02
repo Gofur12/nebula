@@ -58,7 +58,11 @@ public final class CosmeticManager {
 
     public static List<CosmeticModel> modelsOf(CosmeticCategory cat) {
         List<CosmeticModel> out = new ArrayList<>();
-        for (CosmeticModel m : models) if (m.category() == cat) out.add(m);
+        for (CosmeticModel m : models) {
+            if (m.category() != cat) continue;
+            if (cat.requiresPremium() && out.size() >= 10) break;
+            out.add(m);
+        }
         return out;
     }
 
@@ -103,7 +107,7 @@ public final class CosmeticManager {
     public static void setEnabled(String id, boolean on) {
         CosmeticModel m = BY_ID.get(id);
         if (m == null) return;
-        if (on && m.category().requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) return;
+        if (on && m.category().requiresPremium() && (!dev.nebula.client.runtime.PremiumLicense.isActive() || !modelsOf(m.category()).contains(m))) return;
         transformOf(id);
         for (CosmeticModel other : models) {
             if (on && other.category().slot().equals(m.category().slot()) && !other.id().equals(id)) {
@@ -166,7 +170,7 @@ public final class CosmeticManager {
             if (en.transform == null) en.transform = new CosmeticTransform();
             CosmeticModel m = BY_ID.get(e.getKey());
             en.transform.sanitize(m == null ? 1f : m.defaultScale());
-            if (m == null) en.enabled = false;
+            if (m == null || (m.category().requiresPremium() && !modelsOf(m.category()).contains(m))) en.enabled = false;
             clean.put(e.getKey(), en);
         }
         c.models = clean;

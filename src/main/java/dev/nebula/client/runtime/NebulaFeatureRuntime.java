@@ -57,7 +57,8 @@ public final class NebulaFeatureRuntime {
     }
 
     public static boolean enabled(String id) {
-        return NebulaConfig.get().moduleStates.getOrDefault(id, false);
+        return (!PremiumLicense.requiresPremium(id) || PremiumLicense.isActive())
+                && NebulaConfig.get().moduleStates.getOrDefault(id, false);
     }
 
     public static long sessionTicks() { return sessionTicks; }
