@@ -28,6 +28,9 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.LivingEntity;
@@ -38,7 +41,8 @@ public final class VisualEffects {
         BLACK_HOLE("Black Hole", 60), ABDUCTION("Alien Abduction", 80), SUPERNOVA("Supernova", 45),
         GALAXY("Galaxy Spiral", 70), DARK_PORTAL("Tentacle Portal", 90),
         THUNDER("Petir Kosmik", 50), METEOR("Meteor Strike", 55), CRYSTAL("Penjara Kristal", 70),
-        SERPENT("Naga Void", 75);
+        SERPENT("Naga Void", 75),
+        ZEUS("Petir Zeus", 50);
 
         public final String label, id;
         final int life;
@@ -147,6 +151,11 @@ public final class VisualEffects {
         ticks++;
         crits.removeIf(c -> ticks - c.start >= CRIT_LIFE);
         kills.removeIf(k -> ticks - k.start >= k.type.life);
+        // petir asli Minecraft, hanya visual di client: kilat langit dan cahaya ikut vanilla / shader
+        for (KillFx k : kills) {
+            int age = ticks - k.start;
+            if (k.type == Kill.ZEUS && (age == 1 || age == 9 || age == 22)) strike(client, k.pos);
+        }
 
         targets.entrySet().removeIf(entry -> {
             LivingEntity target = entry.getKey();
@@ -241,6 +250,13 @@ public final class VisualEffects {
                 return new Body(p.add(0, Math.min(1, age / 30.0) * 0.8 - down * down * 2.4, 0), age * 6,
                         down * 50, 1 - 0.6 * down, 1, 1 - down);
             }
+            case ZEUS -> {
+                if (age >= 34) return null;
+                double shock = age < 24 ? 1 : (34 - age) / 10.0;
+                return new Body(p.add(Math.sin(age * 11) * 0.09 * shock, Math.sin(Math.min(1, age / 24.0) * Math.PI) * 0.8,
+                        Math.cos(age * 13) * 0.09 * shock), Math.sin(age * 8) * 20 * shock,
+                        age < 24 ? Math.sin(age * 10) * 12 : (age - 24) * 9, 1, 1 + Math.sin(age * 12) * 0.06, shock);
+            }
             default -> { }
         }
         return null;
@@ -282,12 +298,24 @@ public final class VisualEffects {
                 || stack.is(Items.MACE) || stack.is(Items.TRIDENT);
     }
 
+    private static int boltId = -20000;
+
+    private static void strike(Minecraft client, Vec3 p) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(client.level, EntitySpawnReason.TRIGGERED);
+        if (bolt == null) return;
+        bolt.setVisualOnly(true);
+        bolt.setId(boltId--);
+        bolt.snapTo(p.x, p.y, p.z);
+        client.level.addEntity(bolt);
+    }
+
     private static void sound(Minecraft client, Vec3 p, Kill kill) {
         SoundEvent event = switch (kill) {
             case BLACK_HOLE, DARK_PORTAL -> SoundEvents.PORTAL_TRAVEL;
             case ABDUCTION, GALAXY -> SoundEvents.BEACON_ACTIVATE;
             case SUPERNOVA, THUNDER, METEOR -> SoundEvents.LIGHTNING_BOLT_THUNDER;
             case CRYSTAL, SERPENT -> SoundEvents.BEACON_ACTIVATE;
+            case ZEUS -> SoundEvents.LIGHTNING_BOLT_IMPACT;
         };
         float volume = event == SoundEvents.PORTAL_TRAVEL ? 0.15f : 0.5f;
         client.level.playLocalSound(p.x, p.y, p.z, event, SoundSource.PLAYERS, volume, 1.5f, false);
@@ -900,6 +928,49 @@ public final class VisualEffects {
                     }
                 }
                 glow.torus(base, X, Z, 1.4 * grow, 0.06 * fade, 0xB08050FF);
+            }
+            case ZEUS -> {
+                Vec3 sky = k.pos.add(0, 14, 0);
+                boolean flash = age < 6 || (age >= 9 && age < 15) || (age >= 22 && age < 30);
+                if (flash) {
+                    int seed = (int) (age / 2);
+                    Vec3 prev = sky;
+                    for (int j = 1; j <= 18; j++) {
+                        double d = j / 18.0, jag = j == 18 ? 0 : 0.75 * (1 - d * 0.5);
+                        Vec3 next = sky.lerp(k.pos, d).add(Math.sin(seed * 31 + j * 13) * jag, 0,
+                                Math.cos(seed * 17 + j * 29) * jag);
+                        glow.tube(prev, next, 0.07, 0.06, 0xFFFFFFFF, 0xFFFFFFFF);
+                        glow.tube(prev, next, 0.2, 0.18, 0x90A8D0FF, 0x90A8D0FF);
+                        glow.tube(prev, next, 0.48, 0.44, 0x306080FF, 0x306080FF);
+                        if (j % 3 == 0) {
+                            Vec3 fork = next;
+                            for (int f = 1; f <= 4; f++) {
+                                Vec3 tip = fork.add(Math.sin(j + f * 7 + seed) * 0.6, -0.45, Math.cos(j * 3 + f * 5) * 0.6);
+                                glow.tube(fork, tip, 0.04 / f, 0.03 / f, 0xFFD8E8FF, 0xC090B0FF);
+                                fork = tip;
+                            }
+                        }
+                        prev = next;
+                    }
+                    glow.ball(mid, 0.9, 10, 16, spin, 0x60B0D0FF);
+                }
+                // arus di tanah dan bekas hangus
+                solid.ring(base, X, Z, 0, 1.2 * grow, 0, full, 32, alpha(0xF0080608, fade), 0x00080608);
+                for (int i = 0; i < 12; i++) {
+                    Vec3 prev = base;
+                    for (int j = 1; j <= 7; j++) {
+                        double a = i * full / 12 + Math.sin(i * 9 + j * 5 + (int) (age / 3)) * 0.45;
+                        Vec3 next = base.add(Math.cos(a) * j * 0.42 * grow, 0.02, Math.sin(a) * j * 0.42 * grow);
+                        glow.tube(prev, next, 0.03 * fade, 0.018 * fade, 0xFFC8E0FF, 0x808090FF);
+                        prev = next;
+                    }
+                }
+                for (int i = 0; i < 24; i++) {
+                    double life = (age * 0.06 + i * 0.137) % 1, a = i * 2.4;
+                    Vec3 bit = k.pos.add(Math.cos(a) * life * 2.2, Math.sin(life * Math.PI) * (0.6 + i % 3 * 0.5),
+                            Math.sin(a) * life * 2.2);
+                    solid.box(bit, 0.09 * fade, 0.09 * fade, 0.09 * fade, i % 3 == 0 ? 0xFFB0D8FF : 0xFF282020);
+                }
             }
             case DARK_PORTAL -> {
                 // tahap: buka (0-15), tentakel keluar (12-28), melilit (28-45), seret (45-70), pecah (70-90)
