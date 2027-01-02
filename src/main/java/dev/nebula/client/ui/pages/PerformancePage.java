@@ -1,22 +1,16 @@
 package dev.nebula.client.ui.pages;
 
 import dev.nebula.client.config.NebulaConfig;
+import dev.nebula.client.perf.Perf;
 import dev.nebula.client.ui.Ui;
 import dev.nebula.client.ui.UiState;
-import dev.nebula.client.ui.render.Draw;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.CloudStatus;
-import net.minecraft.client.GraphicsPreset;
-import net.minecraft.server.level.ParticleStatus;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-
-/** Performance profile UI and live metrics that can be read safely from the client runtime. */
+/** Menu Performance: preset satu tombol, batas gambar, dan pengukur stutter. */
 public final class PerformancePage {
-    private static final Deque<Integer> FPS_SAMPLES = new ArrayDeque<>();
-    private static long lastSampleAt;
-    private static boolean videoOptionsDirty;
+    private static boolean dirty;
+    private static long lastMeter;
+    private static String fpsText = "-", slowText = "-", spikeText = "-", ramText = "-";
 
     private PerformancePage() {}
 
@@ -26,222 +20,101 @@ public final class PerformancePage {
         int px = x + 4, pw = w - 14;
         int cy = top + 2;
         NebulaConfig cfg = ui.cfg;
-        sampleFps(ui.now);
+        int half = (pw - 4) / 2;
 
-        cy = ui.section("Performance presets", px, cy, pw);
-        String[] presets = {"Potato", "Low", "Balanced", "High FPS", "Ultra Performance", "Custom"};
-        int gap = 4, cols = 3, bw = (pw - gap * 2) / cols;
-        for (int i = 0; i < presets.length; i++) {
-            String preset = presets[i];
-            int bx = px + (i % cols) * (bw + gap);
-            int by = cy + (i / cols) * 22;
-            if (ui.button("perf:preset:" + preset, bx, by, bw, 19, preset,
-                    preset.equalsIgnoreCase(cfg.performancePreset))) {
-                applyPreset(cfg, preset);
-                if (cfg.autoSave) NebulaConfig.save();
-                st.toast(preset + " preset applied", false);
-            }
+        cy = ui.section("Sekali tekan", px, cy, pw);
+        if (ui.button("perf:light", px, cy, half, 24, "Ringan", "Ringan".equals(cfg.performancePreset))) {
+            Perf.applyPreset(true);
+            st.toast("Mode Ringan dipasang", false);
         }
-        cy += 48;
+        if (ui.button("perf:balanced", px + half + 4, cy, half, 24, "Seimbang", "Seimbang".equals(cfg.performancePreset))) {
+            Perf.applyPreset(false);
+            st.toast("Mode Seimbang dipasang", false);
+        }
+        cy += 28;
+        if (Perf.hasBackup()) {
+            if (ui.button("perf:restore", px, cy, pw, 20, "Balikin setelan lama", false)) {
+                Perf.restore();
+                st.toast("Setelan lama dikembalikan", false);
+            }
+            cy += 24;
+        }
+        cy += 4;
 
-        cy = ui.section("Distance", px, cy, pw);
-        cy = slider(ui, "perf:render", "Render Distance", px, cy, pw,
-                cfg.renderDistance, 2, 32, " chunks", v -> {
-                    cfg.renderDistance = v;
-                    updateDistances(cfg);
-                });
-        cy = slider(ui, "perf:simulation", "Simulation Distance", px, cy, pw,
-                cfg.simulationDistance, 5, 32, " chunks", v -> {
-                    cfg.simulationDistance = v;
-                    updateDistances(cfg);
-                });
-        ui.text("Default render distance: 3 chunks", px + 3, cy, Ui.dim(0.78f));
-        cy += ui.th() + 2;
-        cy = ui.paragraph("These values update Minecraft video settings immediately. A multiplayer server can limit the effective render distance.",
-                px + 2, cy, pw - 4, Ui.dim(0.70f));
-        cy += 6;
+        cy = ui.section("Batas gambar", px, cy, pw);
+        cy = toggle(ui, "perf:auto", "Otomatis kalau FPS turun", px, cy, pw, cfg.perfAuto, v -> cfg.perfAuto = v);
+        cy = slider(ui, "perf:mob", "Jarak gambar mob", px, cy, pw, cfg.perfMobDistance / 8, 0, 16,
+                blocks(cfg.perfMobDistance), v -> cfg.perfMobDistance = v == 0 ? 0 : Math.max(2, v) * 8);
+        cy = slider(ui, "perf:decor", "Jarak item & armor stand", px, cy, pw, cfg.perfDecorDistance / 8, 0, 16,
+                blocks(cfg.perfDecorDistance), v -> cfg.perfDecorDistance = v == 0 ? 0 : Math.max(2, v) * 8);
+        cy = slider(ui, "perf:particles", "Partikel baru per tick", px, cy, pw, cfg.perfParticleLimit / 8, 0, 16,
+                cfg.perfParticleLimit == 0 ? "Bebas" : cfg.perfParticleLimit + "", v -> cfg.perfParticleLimit = v * 8);
+        cy = toggle(ui, "perf:cosmetic", "Cosmetic hemat", px, cy, pw, cfg.perfCosmeticLite, v -> cfg.perfCosmeticLite = v);
+        cy = ui.paragraph("Pemain selalu digambar. Hologram server (armor stand) ikut hilang kalau jaraknya dikecilin.",
+                px + 2, cy, pw - 4, Ui.dim(0.76f)) + 6;
 
-        cy = ui.section("Adaptive interface", px, cy, pw);
-        ui.text("Adaptive effects for " + cfg.targetUiFps + " FPS", px + 3, cy + 2, Ui.TEXT);
-        cfg.adaptiveUi = ui.toggle("perf:adaptive", px + pw - 28, cy, cfg.adaptiveUi);
-        cy += 19;
-        cy = slider(ui, "perf:target", "UI FPS Target", px, cy, pw,
-                cfg.targetUiFps, 30, 144, " FPS", v -> cfg.targetUiFps = v);
-        cy = ui.paragraph("This reduces Nebula interface decoration when frame time exceeds the target. It does not change Minecraft world rendering or guarantee a target FPS.",
+        cy = ui.section("Pengukur stutter", px, cy, pw);
+        meter(ui.now);
+        cy = row(ui, px, cy, pw, "FPS rata-rata", fpsText);
+        cy = row(ui, px, cy, pw, "Frame paling lambat", slowText);
+        cy = row(ui, px, cy, pw, "Patah-patah 1 menit", spikeText);
+        cy = row(ui, px, cy, pw, "RAM dipakai", ramText);
+        cy = row(ui, px, cy, pw, "Level otomatis", Perf.adaptLevel() + " / 3");
+        cy = ui.paragraph("Kalau RAM sering penuh, atur alokasi RAM di launcher. Jangan kebanyakan, Android bisa matiin game.",
                 px + 2, cy, pw - 4, Ui.dim(0.76f));
-        cy += 6;
-
-        cy = ui.section("Performance monitor", px, cy, pw);
-        Runtime rt = Runtime.getRuntime();
-        long used = (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L);
-        long allocated = rt.totalMemory() / (1024L * 1024L);
-        int currentFps = Minecraft.getInstance().getFps();
-        int min = FPS_SAMPLES.stream().mapToInt(Integer::intValue).min().orElse(currentFps);
-        int max = FPS_SAMPLES.stream().mapToInt(Integer::intValue).max().orElse(currentFps);
-        int avg = (int) Math.round(FPS_SAMPLES.stream().mapToInt(Integer::intValue).average().orElse(currentFps));
-
-        cy = metricRow(ui, px, cy, pw, "Current FPS", currentFps + "");
-        cy = metricRow(ui, px, cy, pw, "Average FPS", avg + "");
-        cy = metricRow(ui, px, cy, pw, "Minimum / Maximum", min + " / " + max);
-        cy = metricRow(ui, px, cy, pw, "RAM Usage", used + " MB");
-        cy = metricRow(ui, px, cy, pw, "Allocated Memory", allocated + " MB");
-        cy = metricRow(ui, px, cy, pw, "CPU Threads", rt.availableProcessors() + "");
-        cy = metricRow(ui, px, cy, pw, "CPU Architecture", System.getProperty("os.arch", "Unknown"));
-        Minecraft mc = Minecraft.getInstance();
-        String entities = mc.level == null ? "—" : String.valueOf(mc.level.getEntityCount());
-        String chunks = mc.level == null ? "—" : String.valueOf(mc.level.getChunkSource().getLoadedChunksCount());
-        int liveRender = mc.options == null ? cfg.renderDistance : mc.options.renderDistance().get();
-        int liveSimulation = mc.options == null ? cfg.simulationDistance : mc.options.simulationDistance().get();
-        cy = metricRow(ui, px, cy, pw, "Loaded Entities", entities);
-        cy = metricRow(ui, px, cy, pw, "Loaded Chunks", chunks);
-        cy = metricRow(ui, px, cy, pw, "Render / Simulation", liveRender + " / " + liveSimulation + " chunks");
-        cy = metricRow(ui, px, cy, pw, "Maximum JVM RAM", (rt.maxMemory() / (1024L * 1024L)) + " MB");
-        long gcCount = java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
-                .mapToLong(bean -> Math.max(0L, bean.getCollectionCount())).sum();
-        long gcTime = java.lang.management.ManagementFactory.getGarbageCollectorMXBeans().stream()
-                .mapToLong(bean -> Math.max(0L, bean.getCollectionTime())).sum();
-        cy = metricRow(ui, px, cy, pw, "GC Collections", gcCount + "");
-        cy = metricRow(ui, px, cy, pw, "GC Time", gcTime + " ms");
-
-        cy += 6;
-        cy = ui.section("Optimization flags", px, cy, pw);
-        cy = ModulePage.renderEmbedded(ui, st, dev.nebula.client.ui.Page.PERFORMANCE, px, cy, pw, h);
         ui.endScroll(id, x, y, w, h, cy);
     }
 
-    private static void sampleFps(long now) {
-        if (now - lastSampleAt < 250) return;
-        lastSampleAt = now;
-        FPS_SAMPLES.addLast(Minecraft.getInstance().getFps());
-        while (FPS_SAMPLES.size() > 40) FPS_SAMPLES.removeFirst();
-    }
-
-    private static void applyPreset(NebulaConfig cfg, String preset) {
-        cfg.performancePreset = preset;
-        Minecraft mc = Minecraft.getInstance();
-        switch (preset) {
-            case "Potato" -> {
-                cfg.quality = 0;
-                cfg.renderDistance = 3;
-                cfg.simulationDistance = 5;
-                cfg.animations = false;
-                cfg.glowEnabled = false;
-                cfg.glossyEnabled = false;
-                cfg.liquidGlass = false;
-                cfg.adaptiveUi = true;
-                cfg.targetUiFps = 45;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.55, 0);
-            }
-            case "Low" -> {
-                cfg.quality = 0;
-                cfg.renderDistance = 4;
-                cfg.simulationDistance = 5;
-                cfg.adaptiveUi = true;
-                cfg.targetUiFps = 50;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.65, 0);
-            }
-            case "Balanced" -> {
-                cfg.quality = 1;
-                cfg.renderDistance = 6;
-                cfg.simulationDistance = 6;
-                cfg.animations = true;
-                cfg.glowEnabled = true;
-                cfg.glossyEnabled = true;
-                cfg.liquidGlass = true;
-                cfg.adaptiveUi = true;
-                cfg.targetUiFps = 60;
-                applyVideoQuality(mc, ParticleStatus.ALL, CloudStatus.FANCY, GraphicsPreset.FANCY, 0.80, 2);
-            }
-            case "High FPS" -> {
-                cfg.quality = 1;
-                cfg.renderDistance = 5;
-                cfg.simulationDistance = 5;
-                cfg.adaptiveUi = true;
-                cfg.targetUiFps = 60;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.70, 0);
-            }
-            case "Ultra Performance" -> {
-                // Aggressive profile: reduce chunk work, particles, clouds, entity
-                // rendering distance, biome blending and every expensive Nebula UI layer.
-                cfg.quality = 0;
-                cfg.renderDistance = 2;
-                cfg.simulationDistance = 5;
-                cfg.animations = false;
-                cfg.glowEnabled = false;
-                cfg.glossyEnabled = false;
-                cfg.liquidGlass = false;
-                cfg.glow = 0;
-                cfg.blur = 0;
-                cfg.adaptiveUi = true;
-                cfg.targetUiFps = 60;
-                applyVideoQuality(mc, ParticleStatus.MINIMAL, CloudStatus.OFF, GraphicsPreset.FAST, 0.50, 0);
-            }
-            default -> { return; }
-        }
-        applyDistances(cfg);
-        if (mc != null && mc.options != null) mc.options.save();
-    }
-
-    /** Applies real vanilla video options; Nebula quality alone only affects its own UI. */
-    private static void applyVideoQuality(Minecraft mc, ParticleStatus particles,
-                                          CloudStatus clouds, GraphicsPreset graphics,
-                                          double entityDistance, int biomeBlendRadius) {
-        if (mc == null || mc.options == null) return;
-        // Always set every managed option so switching back from Ultra restores quality.
-        mc.options.particles().set(particles);
-        mc.options.cloudStatus().set(clouds);
-        mc.options.applyGraphicsPreset(graphics);
-        mc.options.entityDistanceScaling().set(entityDistance);
-        mc.options.biomeBlendRadius().set(biomeBlendRadius);
-    }
-
-    /** Applies the saved distances to the vanilla Minecraft client options. */
-    public static void applyDistances(NebulaConfig cfg) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.options == null) return;
-        updateDistances(cfg);
-        saveVideoOptions();
-    }
-
-    /** Updates live video options during slider movement without writing options.txt each frame. */
-    private static void updateDistances(NebulaConfig cfg) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.options == null) return;
-        int render = Math.max(2, Math.min(32, cfg.renderDistance));
-        int simulation = Math.max(5, Math.min(32, cfg.simulationDistance));
-        if (mc.options.renderDistance().get() != render) {
-            mc.options.renderDistance().set(render);
-            videoOptionsDirty = true;
-        }
-        if (mc.options.simulationDistance().get() != simulation) {
-            mc.options.simulationDistance().set(simulation);
-            videoOptionsDirty = true;
-        }
-    }
-
-    /** Called on slider release so the vanilla options file is only written once per drag. */
+    /** Dipanggil NebulaScreen saat slider dilepas. */
     public static void saveVideoOptions() {
-        Minecraft mc = Minecraft.getInstance();
-        if (videoOptionsDirty && mc != null && mc.options != null) {
-            mc.options.save();
-            videoOptionsDirty = false;
-        }
+        if (!dirty) return;
+        dirty = false;
+        NebulaConfig.save();
+    }
+
+    private static void meter(long now) {
+        if (now - lastMeter < 500) return;
+        lastMeter = now;
+        float average = Perf.averageMs();
+        fpsText = average <= 0 ? String.valueOf(Minecraft.getInstance().getFps()) : String.valueOf(Math.round(1000f / average));
+        slowText = Math.round(Perf.slowMs()) + " ms";
+        spikeText = Perf.spikesLastMinute() + " kali";
+        Runtime rt = Runtime.getRuntime();
+        ramText = (rt.totalMemory() - rt.freeMemory()) / 1_048_576L + " / " + rt.maxMemory() / 1_048_576L + " MB";
+    }
+
+    private static String blocks(int value) {
+        return value == 0 ? "Bebas" : value + " blok";
     }
 
     private interface IntSink { void accept(int value); }
+    private interface BoolSink { void accept(boolean value); }
+
+    private static int toggle(Ui ui, String id, String label, int x, int y, int w, boolean value, BoolSink sink) {
+        ui.text(ui.fit(label, w - 40), x + 3, y + 2, Ui.TEXT);
+        boolean next = ui.toggle(id, x + w - 28, y, value);
+        if (next != value) {
+            sink.accept(next);
+            NebulaConfig.save();
+        }
+        return y + 22;
+    }
+
     private static int slider(Ui ui, String id, String label, int x, int y, int w,
-                              int value, int min, int max, String suffix, IntSink sink) {
+                              int value, int min, int max, String shown, IntSink sink) {
         ui.text(label, x + 3, y + 1, Ui.TEXT);
-        int v = ui.slider(id, x + 4, y + 15, w - 54, value, min, max);
-        ui.textRight(v + suffix, x + w - 3, y + 16, Ui.DIM);
-        if (v != value) sink.accept(v);
+        int next = ui.slider(id, x + 4, y + 15, w - 58, value, min, max);
+        ui.textRight(shown, x + w - 3, y + 16, Ui.DIM);
+        if (next != value) {
+            sink.accept(next);
+            dirty = true;
+        }
         return y + 31;
     }
 
-    private static int metricRow(Ui ui, int x, int y, int w, String label, String value) {
+    private static int row(Ui ui, int x, int y, int w, String label, String value) {
         ui.text(label, x + 3, y, Ui.DIM);
-        ui.textRight(ui.fit(value, w / 2), x + w - 3, y, Ui.TEXT);
-        Draw.rect(ui.g, x + 2, y + ui.th() + 2, w - 4, 1, Draw.argb(0xFFFFFF, 0.055f));
-        return y + ui.th() + 7;
+        ui.textRight(value, x + w - 3, y, Ui.TEXT);
+        return y + ui.th() + 6;
     }
 }

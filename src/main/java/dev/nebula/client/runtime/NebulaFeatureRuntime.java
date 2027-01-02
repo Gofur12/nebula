@@ -6,9 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
-import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -22,19 +20,8 @@ import java.util.Deque;
 
 /** Runtime bridge between saved module state and real client-side Minecraft hooks. */
 public final class NebulaFeatureRuntime {
-    private static ParticleStatus oldParticles;
-    private static Double oldEntityDistance;
-    private static Integer oldWeatherRadius;
-    private static Integer oldRenderDistance;
-    private static Integer oldSimulationDistance;
-    private static Integer oldFrameRateLimit;
-    private static CloudStatus oldCloudStatus;
-    private static Boolean oldHideLightning;
     private static Boolean oldAutoJump;
     private static Boolean oldVignette;
-    private static boolean autoRenderWasEnabled;
-    private static boolean autoSimulationWasEnabled;
-    private static long lastAutoTune;
     private static long lastOptionsSave;
     private static boolean jumpWasDown;
     private static int extraJumps;
@@ -134,11 +121,10 @@ public final class NebulaFeatureRuntime {
         }
 
         applyClientOptions(mc);
-        updateAutomaticPerformance(mc, cfg);
         updateMovement(mc);
         updateDamageFlash(mc);
 
-        if (mc.options != null && System.currentTimeMillis() - lastOptionsSave > 5000) {
+        if (mc.options != null && System.currentTimeMillis() - lastOptionsSave > 30000) {
             lastOptionsSave = System.currentTimeMillis();
             if (cfg.autoSave) NebulaConfig.save();
         }
@@ -146,56 +132,6 @@ public final class NebulaFeatureRuntime {
 
     private static void applyClientOptions(Minecraft mc) {
         if (mc.options == null) return;
-
-        boolean fpsBooster = enabled("fps_booster");
-        boolean automaticParticles = enabled("automatic_particle_adjustment");
-        boolean particles = enabled("particle_control") || enabled("particle_optimization")
-                || automaticParticles || fpsBooster;
-        if (particles) {
-            if (oldParticles == null) oldParticles = mc.options.particles().get();
-            if (!automaticParticles && mc.options.particles().get() != ParticleStatus.MINIMAL) {
-                mc.options.particles().set(ParticleStatus.MINIMAL);
-            }
-        } else if (oldParticles != null) {
-            mc.options.particles().set(oldParticles);
-            oldParticles = null;
-        }
-
-        boolean autoEntityDistance = enabled("automatic_entity_distance");
-        boolean entities = enabled("entity_optimization") || autoEntityDistance || fpsBooster;
-        if (entities) {
-            if (oldEntityDistance == null) oldEntityDistance = mc.options.entityDistanceScaling().get();
-            if (!autoEntityDistance && Double.compare(mc.options.entityDistanceScaling().get(), 0.5) != 0) {
-                mc.options.entityDistanceScaling().set(0.5);
-            }
-        } else if (oldEntityDistance != null) {
-            mc.options.entityDistanceScaling().set(oldEntityDistance);
-            oldEntityDistance = null;
-        }
-
-        boolean weather = enabled("weather_optimization") || fpsBooster;
-        if (weather) {
-            if (oldWeatherRadius == null) oldWeatherRadius = mc.options.weatherRadius().get();
-            if (oldHideLightning == null) oldHideLightning = mc.options.hideLightningFlash().get();
-            if (mc.options.weatherRadius().get() != 3) mc.options.weatherRadius().set(3);
-            if (!mc.options.hideLightningFlash().get()) mc.options.hideLightningFlash().set(true);
-        } else if (oldWeatherRadius != null || oldHideLightning != null) {
-            if (oldWeatherRadius != null) mc.options.weatherRadius().set(oldWeatherRadius);
-            if (oldHideLightning != null) mc.options.hideLightningFlash().set(oldHideLightning);
-            oldWeatherRadius = null;
-            oldHideLightning = null;
-        }
-
-        boolean clouds = enabled("cloud_optimization") || fpsBooster;
-        if (clouds) {
-            if (oldCloudStatus == null) oldCloudStatus = mc.options.cloudStatus().get();
-            if (mc.options.cloudStatus().get() != CloudStatus.OFF) {
-                mc.options.cloudStatus().set(CloudStatus.OFF);
-            }
-        } else if (oldCloudStatus != null) {
-            mc.options.cloudStatus().set(oldCloudStatus);
-            oldCloudStatus = null;
-        }
 
         boolean autoJump = enabled("auto_jump");
         if (autoJump) {
@@ -213,71 +149,6 @@ public final class NebulaFeatureRuntime {
         } else if (oldVignette != null) {
             mc.options.vignette().set(oldVignette);
             oldVignette = null;
-        }
-
-        boolean fpsCap = enabled("smooth_fps");
-        if (fpsCap) {
-            if (oldFrameRateLimit == null) oldFrameRateLimit = mc.options.framerateLimit().get();
-            // Minecraft uses 260 as its "Unlimited" framerate-limit value.
-            int targetLimit = 260;
-            if (mc.options.framerateLimit().get() != targetLimit) mc.options.framerateLimit().set(targetLimit);
-        } else if (oldFrameRateLimit != null) {
-            mc.options.framerateLimit().set(oldFrameRateLimit);
-            oldFrameRateLimit = null;
-        }
-    }
-
-    private static void updateAutomaticPerformance(Minecraft mc, NebulaConfig cfg) {
-        if (mc == null || mc.options == null || cfg == null
-                || System.currentTimeMillis() - lastAutoTune < 2000) return;
-        lastAutoTune = System.currentTimeMillis();
-        int fps = mc.getFps();
-        boolean autoRender = enabled("automatic_render_distance");
-        boolean autoSimulation = enabled("automatic_simulation_distance");
-        boolean autoParticles = enabled("automatic_particle_adjustment");
-        boolean autoEntityDistance = enabled("automatic_entity_distance");
-
-        if (autoRender) {
-            if (oldRenderDistance == null) oldRenderDistance = mc.options.renderDistance().get();
-            int current = mc.options.renderDistance().get();
-            int desired = Math.max(2, Math.min(32, cfg.renderDistance));
-            if (fps > 0 && fps < Math.max(30, cfg.targetUiFps - 20)) desired = Math.max(2, current - 1);
-            else if (fps >= cfg.targetUiFps && current < desired) desired = Math.min(desired, current + 1);
-            if (current != desired) mc.options.renderDistance().set(desired);
-        } else if (autoRenderWasEnabled) {
-            if (oldRenderDistance != null) mc.options.renderDistance().set(oldRenderDistance);
-            oldRenderDistance = null;
-        }
-        autoRenderWasEnabled = autoRender;
-
-        if (autoSimulation) {
-            if (oldSimulationDistance == null) oldSimulationDistance = mc.options.simulationDistance().get();
-            int current = mc.options.simulationDistance().get();
-            int desired = Math.max(5, Math.min(32, cfg.simulationDistance));
-            if (fps > 0 && fps < Math.max(30, cfg.targetUiFps - 20)) desired = Math.max(5, current - 1);
-            else if (fps >= cfg.targetUiFps && current < desired) desired = Math.min(desired, current + 1);
-            if (current != desired) mc.options.simulationDistance().set(desired);
-        } else if (autoSimulationWasEnabled) {
-            if (oldSimulationDistance != null) mc.options.simulationDistance().set(oldSimulationDistance);
-            oldSimulationDistance = null;
-        }
-        autoSimulationWasEnabled = autoSimulation;
-
-        if (autoParticles) {
-            if (oldParticles == null) oldParticles = mc.options.particles().get();
-            ParticleStatus desiredParticles = fps > 0 && fps < cfg.targetUiFps - 15
-                    ? ParticleStatus.MINIMAL : ParticleStatus.DECREASED;
-            if (mc.options.particles().get() != desiredParticles) {
-                mc.options.particles().set(desiredParticles);
-            }
-        }
-
-        if (autoEntityDistance) {
-            if (oldEntityDistance == null) oldEntityDistance = mc.options.entityDistanceScaling().get();
-            double desired = fps > 0 && fps < cfg.targetUiFps - 15 ? 0.5 : oldEntityDistance;
-            if (Double.compare(mc.options.entityDistanceScaling().get(), desired) != 0) {
-                mc.options.entityDistanceScaling().set(desired);
-            }
         }
     }
 
@@ -339,28 +210,10 @@ public final class NebulaFeatureRuntime {
 
     private static void restoreOverrides(Minecraft mc) {
         if (mc.options == null) return;
-        if (oldParticles != null) mc.options.particles().set(oldParticles);
-        if (oldEntityDistance != null) mc.options.entityDistanceScaling().set(oldEntityDistance);
-        if (oldWeatherRadius != null) mc.options.weatherRadius().set(oldWeatherRadius);
-        if (oldHideLightning != null) mc.options.hideLightningFlash().set(oldHideLightning);
         if (oldAutoJump != null) mc.options.autoJump().set(oldAutoJump);
         if (oldVignette != null) mc.options.vignette().set(oldVignette);
-        if (oldCloudStatus != null) mc.options.cloudStatus().set(oldCloudStatus);
-        if (oldFrameRateLimit != null) mc.options.framerateLimit().set(oldFrameRateLimit);
-        oldParticles = null;
-        oldEntityDistance = null;
-        oldWeatherRadius = null;
-        oldHideLightning = null;
         oldAutoJump = null;
         oldVignette = null;
-        oldCloudStatus = null;
-        oldFrameRateLimit = null;
-        if (oldRenderDistance != null) mc.options.renderDistance().set(oldRenderDistance);
-        if (oldSimulationDistance != null) mc.options.simulationDistance().set(oldSimulationDistance);
-        oldRenderDistance = null;
-        oldSimulationDistance = null;
-        autoRenderWasEnabled = false;
-        autoSimulationWasEnabled = false;
     }
 
     public static int ping(Minecraft mc) {

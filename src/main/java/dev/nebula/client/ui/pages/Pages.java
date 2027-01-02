@@ -120,7 +120,7 @@ public final class Pages {
         cy = infoRow(ui, px, cy, pw, "Theme", ThemeManager.current().name());
         cy = infoRow(ui, px, cy, pw, "Font", FontManager.current().display);
         cy = infoRow(ui, px, cy, pw, "UI target", c.targetUiFps + " FPS");
-        cy = infoRow(ui, px, cy, pw, "Render distance", c.renderDistance + " chunks");
+        cy = infoRow(ui, px, cy, pw, "Render distance", net.minecraft.client.Minecraft.getInstance().options.renderDistance().get() + " chunks");
         cy = infoRow(ui, px, cy, pw, "Open / close key", NebulaKeybinds.displayName());
         cy += 5;
         cy += 28;

@@ -112,18 +112,6 @@ public final class ModulePage {
             e("Potion Counter", "Potions in inventory"),
             e("Selected Item Display", "Selected main-hand item")
         ),
-        Page.PERFORMANCE, List.of(
-            e("FPS Booster", "Reduce local particle, entity, weather and cloud effects"),
-            e("Entity Optimization", "Lower entity render-distance scaling"),
-            e("Particle Optimization", "Switch particles to minimal"),
-            e("Weather Optimization", "Reduce weather render radius"),
-            e("Cloud Optimization", "Disable clouds locally"),
-            e("Smooth FPS", "Use the configured frame-rate cap"),
-            e("Automatic Render Distance", "Lower distance when FPS falls"),
-            e("Automatic Simulation Distance", "Lower simulation distance when FPS falls"),
-            e("Automatic Particle Adjustment", "Adapt particle level to current FPS"),
-            e("Automatic Entity Distance", "Reduce entity distance scaling")
-        ),
         Page.HUD_EDITOR, List.of(
             e("Health HUD", "Show or hide health"),
             e("Armor HUD", "Show or hide armor"),
@@ -360,7 +348,7 @@ public final class ModulePage {
             }
             cy += secretH + 25;
             cy = ui.section("Quality preset", px, cy, pw);
-            String[] qualityNames = {"Potato", "Low", "Medium", "High", "Ultra"};
+            String[] qualityNames = {"Minimal", "Low", "Medium", "High", "Ultra"};
             int[] brightness = {78, 88, 100, 112, 125};
             int[] opacity = {72, 82, 92, 100, 100};
             int[] scale = {85, 92, 100, 108, 118};

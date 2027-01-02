@@ -122,7 +122,7 @@ final class CosmeticMotion {
             float tick = p == null ? 0f
                     : p.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
             float target = p != null && (p.getAbilities().flying || p.isFallFlying()) ? 1f : 0f;
-            int ti = (int) (tick * 3f);
+            int ti = (int) (tick * (lite() ? 1f : 3f));
             if (p != null && p.tickCount != flightTick) {
                 flightTick = p.tickCount;
                 flight += Math.max(-0.08f, Math.min(0.08f, target - flight));
@@ -146,7 +146,7 @@ final class CosmeticMotion {
             // Reuse the deformed mesh for a short interval instead of rebuilding all strips.
             long now = System.nanoTime();
             CachedCloth cached = CLOTH.get(m);
-            if (cached != null && now - cached.time() < 16_000_000L) return cached.mesh();
+            if (cached != null && now - cached.time() < (lite() ? 50_000_000L : 16_000_000L)) return cached.mesh();
             Mesh mesh = cat.slot().equals("cape") ? cape(g) : strings(g, cat);
             CLOTH.put(m, new CachedCloth(now, mesh));
             return mesh;
@@ -236,6 +236,10 @@ final class CosmeticMotion {
             }
         }
         return new Mesh(pos, uv, nrm, n);
+    }
+
+    private static boolean lite() {
+        return dev.nebula.client.config.NebulaConfig.get().perfCosmeticLite;
     }
 
     private static float mix(float a, float b, float t) {

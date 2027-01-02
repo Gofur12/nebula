@@ -66,7 +66,7 @@ public final class CyberspacePage {
 
         cy += 4;
         cy = ui.section("Quality preset", px, cy, pw);
-        String[] qualityNames = {"Potato", "Low", "Medium", "High", "Ultra"};
+        String[] qualityNames = {"Minimal", "Low", "Medium", "High", "Ultra"};
         int[] qualityDensity = {25, 38, 55, 78, 100};
         int[] qualityGlow = {38, 48, 62, 80, 100};
         int[] qualitySpeed = {65, 80, 100, 115, 130};

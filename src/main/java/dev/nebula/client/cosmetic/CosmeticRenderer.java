@@ -49,6 +49,8 @@ public final class CosmeticRenderer {
         CosmeticMotion.update();
         for (CosmeticCategory cat : CosmeticCategory.values()) {
             boolean local = isLocal(state);
+            // mode hemat: cosmetic pemain lain hanya digambar dari dekat
+            if (!local && NebulaConfig.get().perfCosmeticLite && state.distanceToCameraSq > 24 * 24) continue;
             if (local && cat.requiresPremium() && !dev.nebula.client.runtime.PremiumLicense.isActive()) continue;
             // Avoid drawing a second cape through the equipped vanilla elytra.
             var player = Minecraft.getInstance().player;

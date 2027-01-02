@@ -3,7 +3,6 @@ package dev.nebula.client;
 import dev.nebula.client.config.NebulaConfig;
 import dev.nebula.client.input.NebulaKeybinds;
 import dev.nebula.client.ui.NebulaScreen;
-import dev.nebula.client.ui.pages.PerformancePage;
 import dev.nebula.client.visual.sky.CustomSkyAssets;
 import dev.nebula.client.visual.sky.CustomSkyTextureCache;
 import dev.nebula.client.visual.sky.CustomSkyRenderer;
@@ -63,6 +62,7 @@ public final class NebulaClient implements ClientModInitializer {
         NebulaKeybinds.register();
         dev.nebula.client.ui.SpatialFx.register();
         NebulaFeatureRuntime.initialize();
+        dev.nebula.client.perf.Perf.initialize();
         NebulaServerFeatures.initialize();
         NebulaPacketRuntime.initialize();
         CustomSkyAssets.initialize();
@@ -88,15 +88,10 @@ public final class NebulaClient implements ClientModInitializer {
             dev.nebula.client.cosmetic.CosmeticManager.close();
         });
 
-        boolean[] firstOptionsSync = {false};
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             dev.nebula.client.streamruntime.StreamRuntime.get().tick();
             dev.nebula.client.streamruntime.StreamNativeRequests.tick();
             dev.nebula.client.streamruntime.StreamPipelineFeed.syncMetrics();
-            if (!firstOptionsSync[0] && client.options != null) {
-                PerformancePage.applyDistances(NebulaConfig.get());
-                firstOptionsSync[0] = true;
-            }
             dev.nebula.client.visual.sky.SkyboxifyBridge.sync();
             boolean pressed = false;
             // Drain every queued press so that a press made while a screen was open

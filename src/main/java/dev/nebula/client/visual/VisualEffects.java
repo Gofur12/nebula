@@ -26,7 +26,6 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -104,22 +103,9 @@ public final class VisualEffects {
         AttackEntityCallback.EVENT.register((player, level, hand, entity, hit) -> {
             if (player == Minecraft.getInstance().player && entity instanceof LivingEntity living) {
                 targets.put(living, 100);
-                // perkiraan syarat crit vanilla di sisi client
-                boolean crit = player.getAttackStrengthScale(0.5f) > 0.9f && player.fallDistance > 0
-                        && !player.onGround() && !player.onClimbable() && !player.isInWater()
-                        && !player.isPassenger() && !player.isSprinting() && !player.hasEffect(MobEffects.BLINDNESS);
-                if (crit) {
-                    combo = ticks - lastCrit <= COMBO_WINDOW ? combo + 1 : 1;
-                    lastCrit = ticks;
-                    Vec3 at = living.position().add(0, living.getBbHeight() * 0.65, 0);
-                    crits.add(new CritFx(at, combo, ticks));
-                    for (Crit style : Crit.values()) {
-                        if (!enabled(style.id)) continue;
-                        play(at, style.name().toLowerCase(Locale.ROOT) + "_" + Math.min(combo, 10), 0.85f);
-                    }
-                } else {
-                    combo = 0;
-                }
+                attackedId = living.getId();
+                attackedTick = ticks;
+                if (enabled(EVERY_HIT)) spawnCrit(living);
             }
             return InteractionResult.PASS;
         });
@@ -127,6 +113,33 @@ public final class VisualEffects {
         WorldRenderEvents.BEFORE_ENTITIES.register(VisualEffects::submitBodies);
         WorldRenderEvents.AFTER_ENTITIES.register(VisualEffects::render);
         punchy = FabricLoader.getInstance().isModLoaded("punchy") && PunchyTrail.register();
+    }
+
+    /** Toggle: efek crit Nebula muncul di setiap pukulan. Damage dan crit vanilla tidak berubah. */
+    public static final String EVERY_HIT = "crit_every_hit";
+    private static int attackedId = -1, attackedTick;
+
+    /**
+     * Dipanggil saat server mengumumkan pukulan kritikal (sama dengan partikel crit vanilla),
+     * jadi tidak perlu menebak syarat jatuh di client.
+     */
+    public static void onCrit(int entityId) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null || entityId != attackedId || ticks - attackedTick > 40) return;
+        if (client.level.getEntity(entityId) instanceof LivingEntity living) spawnCrit(living);
+    }
+
+    private static void spawnCrit(LivingEntity living) {
+        // jeda pendek: spam klik dan crit dari server tidak memunculkan efek dobel
+        if (ticks - lastCrit < 5) return;
+        combo = ticks - lastCrit <= COMBO_WINDOW ? combo + 1 : 1;
+        lastCrit = ticks;
+        Vec3 at = living.position().add(0, living.getBbHeight() * 0.65, 0);
+        crits.add(new CritFx(at, combo, ticks));
+        for (Crit style : Crit.values()) {
+            if (!enabled(style.id)) continue;
+            play(at, style.name().toLowerCase(Locale.ROOT) + "_" + Math.min(combo, 10), 0.85f);
+        }
     }
 
     private static void play(Vec3 p, String name, float volume) {

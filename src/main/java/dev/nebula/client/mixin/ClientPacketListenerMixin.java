@@ -43,6 +43,14 @@ public abstract class ClientPacketListenerMixin {
         }
     }
 
+    /** Di TAIL supaya sudah berada di thread game. */
+    @Inject(method = "handleAnimate", at = @At("TAIL"), require = 0)
+    private void nebula$critEffect(net.minecraft.network.protocol.game.ClientboundAnimatePacket packet, CallbackInfo ci) {
+        if (packet.getAction() == net.minecraft.network.protocol.game.ClientboundAnimatePacket.CRITICAL_HIT) {
+            dev.nebula.client.visual.VisualEffects.onCrit(packet.getId());
+        }
+    }
+
     @Inject(method = "handleEntityEvent", at = @At("HEAD"))
     private void nebula$countLocalTotemPop(ClientboundEntityEventPacket packet, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();

@@ -29,13 +29,15 @@ public final class CosmeticPresence {
         try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8)));}
         catch(Exception e){throw new IllegalStateException(e);}
     }
+    private static String hashedIp="",hashedAddress="";
     private static void tick(Minecraft mc){
         var cfg=NebulaConfig.get();
         var server=mc.getCurrentServer();
         if(mc.player==null||mc.level==null||server==null||!PremiumLicense.isActive()||!cfg.cosmeticsEnabled){
             if(!session.isEmpty()){session="";remote=Map.of();}return;
         }
-        String address=hash(server.ip.trim().toLowerCase(Locale.ROOT));
+        if(!server.ip.equals(hashedIp)){hashedIp=server.ip;hashedAddress=hash(server.ip.trim().toLowerCase(Locale.ROOT));}
+        String address=hashedAddress;
         UUID self=mc.player.getUUID();
         String current=address+":"+self+":"+cfg.premiumLicenseId;
         if(!current.equals(session)){session=current;remote=Map.of();next=0;}

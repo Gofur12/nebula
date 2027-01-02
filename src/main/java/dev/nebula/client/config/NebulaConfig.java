@@ -84,6 +84,13 @@ public final class NebulaConfig {
     public Set<String> favoriteModules = new LinkedHashSet<>();
     public List<String> recentModules = new ArrayList<>();
     public String performancePreset = "Custom";
+    public boolean perfAuto = false;
+    public int perfMobDistance = 0;     // blok, 0 = tidak dibatasi
+    public int perfDecorDistance = 0;
+    public int perfParticleLimit = 0;   // per tick, 0 = tidak dibatasi
+    public boolean perfCosmeticLite = false;
+    public int perfSavedFpsLimit = -1;  // batas FPS asli dari versi yang sempat mengunci FPS
+    public String perfBackup = "";      // setelan sebelum preset dipasang
     public int renderDistance = 3;
     public int simulationDistance = 5;
     public int crosshairSize = 100;
@@ -227,15 +234,40 @@ public final class NebulaConfig {
         save();
     }
 
-    public static void save() {
+    private static final java.util.concurrent.ExecutorService WRITER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(task -> {
+                Thread thread = new Thread(task, "Nebula config writer");
+                thread.setDaemon(true);
+                return thread;
+            });
+    private static volatile String lastSaved = "";
+
+    /** Menulis file di thread lain, dan hanya kalau isinya berubah, supaya game tidak patah-patah. */
+    public static synchronized void save() {
+        instance.sanitize();
+        String json = GSON.toJson(instance);
+        if (json.equals(lastSaved)) return;
+        lastSaved = json;
+        Path p = path();
+        WRITER.execute(() -> write(p, json));
+    }
+
+    /** Menunggu tulisan yang masih antre; dipakai saat game ditutup. */
+    public static void flush() {
         try {
-            Path p = path();
+            WRITER.submit(() -> {}).get(3, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException error) {
+            NebulaClient.LOGGER.warn("Config belum selesai ditulis", error);
+        }
+    }
+
+    private static void write(Path p, String json) {
+        try {
             Files.createDirectories(p.getParent());
-            instance.sanitize();
             Path tmp = p.resolveSibling(p.getFileName() + ".tmp");
-            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-                GSON.toJson(instance, w);
-            }
+            Files.writeString(tmp, json, StandardCharsets.UTF_8);
             try {
                 Files.move(tmp, p, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                         java.nio.file.StandardCopyOption.ATOMIC_MOVE);
@@ -243,6 +275,7 @@ public final class NebulaConfig {
                 Files.move(tmp, p, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
+            lastSaved = "";
             NebulaClient.LOGGER.warn("Could not save nebulaclient.json", e);
         }
     }
@@ -288,6 +321,11 @@ public final class NebulaConfig {
         favoriteModules = new LinkedHashSet<>();
         recentModules = new ArrayList<>();
         performancePreset = d.performancePreset;
+        perfAuto = d.perfAuto;
+        perfMobDistance = d.perfMobDistance;
+        perfDecorDistance = d.perfDecorDistance;
+        perfParticleLimit = d.perfParticleLimit;
+        perfCosmeticLite = d.perfCosmeticLite;
         renderDistance = d.renderDistance;
         simulationDistance = d.simulationDistance;
         crosshairSize = d.crosshairSize;
@@ -588,6 +626,7 @@ public final class NebulaConfig {
         miningMinDurability = clamp(miningMinDurability, 5, 100);
         if (moduleKeys == null) moduleKeys = new LinkedHashMap<>();
         if (performancePreset == null) performancePreset = "Custom";
+        if (perfBackup == null) perfBackup = "";
         if (moduleStates == null) moduleStates = new LinkedHashMap<>();
         // Migrate the original catalogue-generated IDs to runtime handler IDs.
         Map<String, String> legacyCombatIds = Map.ofEntries(

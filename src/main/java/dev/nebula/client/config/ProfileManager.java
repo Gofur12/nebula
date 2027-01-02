@@ -1,7 +1,6 @@
 package dev.nebula.client.config;
 
 import dev.nebula.client.input.NebulaKeybinds;
-import dev.nebula.client.ui.pages.PerformancePage;
 import net.fabricmc.loader.api.FabricLoader;
 
 import java.io.IOException;
@@ -90,7 +89,6 @@ public final class ProfileManager {
             NebulaConfig.get().applyProfile(p);
             NebulaKeybinds.restoreFromConfig();
             dev.nebula.client.runtime.NebulaAutomation.restoreKeys();
-            PerformancePage.applyDistances(NebulaConfig.get());
             NebulaConfig.save();
             return null;
         } catch (Exception e) {

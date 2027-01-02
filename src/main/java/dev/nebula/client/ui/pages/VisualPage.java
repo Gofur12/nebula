@@ -18,6 +18,7 @@ public final class VisualPage {
             cy = module(ui, st, px, cy, pw, kill.label, kill.id);
         }
         cy = ui.section("Crit combo effects", px, cy + 4, pw);
+        cy = module(ui, st, px, cy, pw, "Efek di semua pukulan", VisualEffects.EVERY_HIT);
         for (VisualEffects.Crit crit : VisualEffects.Crit.values()) {
             cy = module(ui, st, px, cy, pw, crit.label, crit.id);
         }
