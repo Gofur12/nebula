@@ -44,7 +44,7 @@ public final class NebulaGuiPack {
         add("textures/gui/container/grindstone.png", "grindstone", 176, 166);
         add("textures/gui/container/hopper.png", "hopper", 176, 133);
         add("textures/gui/container/horse.png", "horse", 176, 166);
-        // Survival inventory uses the procedural skin; avoid missing/invalid atlas frames.
+        add("textures/gui/container/inventory.png", "inventory", 176, 166);
         add("textures/gui/container/loom.png", "loom", 176, 166);
         add("textures/gui/container/nautilus.png", "nautilus", 176, 166);
         add("textures/gui/container/shulker_box.png", "shulker_box", 176, 166);
