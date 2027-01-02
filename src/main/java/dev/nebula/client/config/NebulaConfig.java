@@ -175,6 +175,7 @@ public final class NebulaConfig {
     public boolean triggerOnlyWeapon = true;
     public List<String> triggerFriends = new ArrayList<>();
     public int macroStepDelay = 2;          // 1..20 ticks between macro steps
+    public boolean farmEffects = true;
     public int farmRadius = 6;              // 5..50 blocks scanned around the player
     public int farmCrops = 0xF;              // bitmask: wheat, carrots, potatoes, beetroot
     public int miningDirection = 0;         // explore direction: 0 N, 1 E, 2 S, 3 W
