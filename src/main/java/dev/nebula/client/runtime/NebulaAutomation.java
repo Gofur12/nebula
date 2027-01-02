@@ -841,7 +841,7 @@ public final class NebulaAutomation {
         BlockPos empty=null; double emptyDist=Double.MAX_VALUE;
         int markers=0;
         // A sparse, three-dimensional pulse around the player, not a flat HUD circle.
-        farmScanPulse(mc);
+        if (cfg.farmEffects) farmScanPulse(mc);
         boolean matureOutsideReach=false;
         for(int dx=-r;dx<=r;dx++) for(int dy=-1;dy<=1;dy++) for(int dz=-r;dz<=r;dz++) {
             if (dx*dx+dz*dz>r*r) continue;
@@ -856,7 +856,7 @@ public final class NebulaAutomation {
             if(!(st.getBlock() instanceof CropBlock crop)||seedFor(st)==null
                     || (cfg.farmCrops & farmCropBit(st)) == 0) continue;
             // Only a few visible crops receive a small marker per scan.
-            if (markers < 12 && farmVisible(mc, pos) && ((pos.asLong() + ticks/10) & 7L) == 0) {
+            if (cfg.farmEffects && markers < 12 && farmVisible(mc, pos) && ((pos.asLong() + ticks/10) & 7L) == 0) {
                 Vec3 v=Vec3.atCenterOf(pos);
                 var particle = crop.isMaxAge(st) ? net.minecraft.core.particles.ParticleTypes.END_ROD
                         : net.minecraft.core.particles.ParticleTypes.WAX_ON;
@@ -923,7 +923,7 @@ public final class NebulaAutomation {
 
     /** Brief feedback only after a successful harvest or planting interaction. */
     private static void farmEffect(Minecraft mc, BlockPos pos, boolean harvest) {
-        if (mc.level == null) return;
+        if (mc.level == null || !NebulaConfig.get().farmEffects) return;
         Vec3 center = Vec3.atCenterOf(pos);
         for (int i = 0; i < 6; i++) {
             double angle = i * Math.PI / 3.0;
