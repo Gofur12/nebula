@@ -14,6 +14,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Soundify's inventory and chat open/close cues, limited to in-world transitions. */
 @Mixin(Minecraft.class)
 public abstract class SoundifyScreenMixin {
+    // Di Creative, InventoryScreen langsung diganti CreativeModeInventoryScreen.
+    // Keduanya dianggap satu layar supaya suaranya hanya bunyi sekali.
+    @org.spongepowered.asm.mixin.Unique
+    private static boolean nebula$isInventory(Screen screen) {
+        return screen instanceof InventoryScreen
+                || screen instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+    }
+
     @Inject(method = "setScreen", at = @At("HEAD"))
     private void soundify$screenChanged(Screen next, CallbackInfo ci) {
         Minecraft client = (Minecraft) (Object) this;
@@ -24,16 +32,16 @@ public abstract class SoundifyScreenMixin {
             SoundifyPlayback.ui("chatclose", 1.0F, 1.0F);
         if (next instanceof ChatScreen && !(previous instanceof ChatScreen))
             SoundifyPlayback.ui("chatopen", 1.0F, 1.0F);
-        if (previous instanceof InventoryScreen && !(next instanceof InventoryScreen))
+        if (nebula$isInventory(previous) && !(nebula$isInventory(next)))
             SoundifyPlayback.inventory("inventory_close", 1.0F, 1.0F);
-        if (next instanceof InventoryScreen && !(previous instanceof InventoryScreen))
+        if (nebula$isInventory(next) && !(nebula$isInventory(previous)))
             SoundifyPlayback.inventory("inventory_open", 1.0F, 1.0F);
         if (next != null && !(next instanceof AbstractContainerScreen<?>) && !(next instanceof ChatScreen)
                 && !(next instanceof net.minecraft.client.gui.screens.inventory.LecternScreen))
             SoundifyPlayback.ui("tab_open", 1.0F, 0.55F);
-        if (previous instanceof AbstractContainerScreen<?> && !(previous instanceof InventoryScreen))
+        if (previous instanceof AbstractContainerScreen<?> && !(nebula$isInventory(previous)))
             SoundifyPlayback.inventory("inventory_close", 1.0F, 0.8F);
-        if (next instanceof AbstractContainerScreen<?> container && !(next instanceof InventoryScreen)) {
+        if (next instanceof AbstractContainerScreen<?> container && !(nebula$isInventory(next))) {
             var menu = container.getMenu();
             boolean enderChest = next.getTitle().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents title
                     && "container.enderchest".equals(title.getKey());
