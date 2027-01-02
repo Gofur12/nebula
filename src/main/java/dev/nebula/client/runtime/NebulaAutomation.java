@@ -248,6 +248,25 @@ public final class NebulaAutomation {
         while (keyMining.consumeClick()) toggle(mc, AUTO_MINING, "Auto Mining");
     }
 
+    /** Set Auto Farm explicitly (rather than invert it) for voice commands. Client thread only. */
+    public static String setAutoFarm(boolean on) {
+        Minecraft mc = Minecraft.getInstance();
+        if (on && (mc.player == null || mc.level == null)) return "Pemain belum masuk dunia.";
+        if (on && PremiumLicense.requiresPremium(AUTO_FARM) && !PremiumLicense.isActive())
+            return "Auto Farm memerlukan lisensi premium.";
+        if (on && !NebulaPolicyGate.allowed()) return "Auto Farm: " + NebulaPolicyGate.status().text();
+        NebulaConfig.get().moduleStates.put(AUTO_FARM, on);
+        NebulaConfig.save();
+        if (!on) {
+            farmCenter = null;
+            farmReplant = null;
+            farmBreaking = null;
+            farmWait = 0;
+            releaseFarmWalk(mc);
+        }
+        return "Auto Farm " + (on ? "ON" : "OFF");
+    }
+
     private static void toggle(Minecraft mc, String id, String label) {
         boolean next = !enabled(id);
         if (next && mc.player != null && !NebulaPolicyGate.allowed()) {
