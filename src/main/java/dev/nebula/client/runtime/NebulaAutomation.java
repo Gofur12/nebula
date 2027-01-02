@@ -897,18 +897,27 @@ public final class NebulaAutomation {
         farmStatus="Active: started harvesting";
     }
 
-    /** Low-density 3D pulse, bounded independently of scan radius. */
+    /** Layered, bounded scan pulse: a rising inner ring and an expanding outer wave. */
     private static void farmScanPulse(Minecraft mc) {
         if (mc.level == null || mc.player == null) return;
         double phase = (ticks % 80) / 80.0;
-        double radius = 0.8 + phase * 2.2;
         Vec3 center = mc.player.position();
-        for (int i = 0; i < 12; i++) {
-            double angle = i * Math.PI / 6.0 + phase * 0.35;
-            double y = center.y + 0.22 + 0.16 * Math.sin(angle * 2.0 + phase * Math.PI);
+        double radius = 0.8 + phase * 2.2;
+        double fade = Math.sin(phase * Math.PI);
+        for (int i = 0; i < 16; i++) {
+            double angle = i * Math.PI / 8.0 + phase * 0.35;
+            double y = center.y + 0.18 + 0.22 * Math.sin(angle * 2.0 + phase * Math.PI);
             mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.END_ROD,
                     center.x + Math.cos(angle) * radius, y, center.z + Math.sin(angle) * radius,
                     0, 0.002, 0);
+        }
+        // Sparse inner helix gives the scanner depth without filling the screen.
+        for (int i = 0; i < 6; i++) {
+            double angle = i * Math.PI / 3.0 + phase * Math.PI * 2.0;
+            double r = 0.55 + phase * 0.65;
+            mc.level.addParticle(net.minecraft.core.particles.ParticleTypes.WAX_ON,
+                    center.x + Math.cos(angle) * r, center.y + 0.15 + i * 0.13 * fade,
+                    center.z + Math.sin(angle) * r, 0, 0.003, 0);
         }
     }
 
