@@ -1490,7 +1490,8 @@ public final class StreamHudRenderer {
                   PANEL_MAT.set(var12);
                   PANEL_MAT.translate((float)(anchorX - var50.field_1352), (float)(anchorY - var50.field_1351), (float)(anchorZ - var50.field_1350));
                   PANEL_MAT.rotate(BILLBOARD_Q);
-                  float var30 = 0.014F * Math.max(0.55F, Math.min(1.9F, var2.streamChatScale));
+                  // World-space chat follows the 3D chat size control, independently of the 2D HUD.
+                  float var30 = 0.014F * Math.max(0.5F, Math.min(2.0F, var2.streamFloatingChat3dScale));
                   UiTheme var31 = ThemeRenderer.getTheme();
                   float var32 = Math.max(0.25F, Math.min(1.0F, var2.streamHudOpacity));
                   int var33 = ThemeRenderer.getPanelBg() & 16777215;
