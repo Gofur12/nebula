@@ -36,6 +36,7 @@ final class NebulaTools {
         if (schema != null) return schema;
         List<String> features = new ArrayList<>(VISUALS);
         features.addAll(MODULES);
+        features.add("auto_farm");
         schema = new JsonArray();
         schema.add(tool("music", "Putar lagu dari YouTube Music atau kendalikan pemutar.",
             param("action", List.of("play", "pause", "resume", "stop", "next", "previous", "volume", "shuffle", "repeat", "now_playing", "queue"), "aksi"),
@@ -126,6 +127,7 @@ final class NebulaTools {
     }
 
     private static String toggle(String feature, boolean on) {
+        if (feature.equals("auto_farm")) return dev.nebula.client.runtime.NebulaAutomation.setAutoFarm(on);
         NebulaConfig c = NebulaConfig.get();
         switch (feature) {
             case "hud" -> c.hudEnabled = on;
