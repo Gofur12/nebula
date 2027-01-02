@@ -34,6 +34,8 @@ final class AutomationPage {
             cy = ui.section("Auto Farm", px, cy, pw);
             ui.text(ui.fit("Status: " + NebulaAutomation.farmStatus(), pw - 6), px + 3, cy, Ui.DIM);
             cy += 14;
+            cy = toggleRow(ui, "auto:farm-effects", "Farm visual effects", px, cy, pw,
+                    cfg.farmEffects, v -> cfg.farmEffects = v);
             cy = slider(ui, "auto:farm-radius", "Search radius around you", px, cy, pw,
                     cfg.farmRadius, 5, 50, " blocks", v -> cfg.farmRadius = v);
             ui.text("Crops to harvest (tap to toggle)", px + 3, cy, Ui.DIM);
