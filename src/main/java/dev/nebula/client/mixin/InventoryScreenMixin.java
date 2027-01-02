@@ -74,7 +74,7 @@ public abstract class InventoryScreenMixin extends AbstractContainerScreen<Inven
         }
         // With the bundled diorama active, vanilla renderBg runs and its texture is swapped.
         if (config == null || !config.menuSkin || !config.inventorySkinEnabled
-                || dev.nebula.client.ui.render.NebulaGuiPack.active()) return;
+                ) return;
 
         ci.cancel(); // Do not draw the vanilla inventory texture.
         Theme theme = ThemeManager.current();
@@ -93,18 +93,14 @@ public abstract class InventoryScreenMixin extends AbstractContainerScreen<Inven
         // Main floating chassis replaces the complete rectangular vanilla texture.
         // Survival inventory follows the same paired master + inventory-skin toggles as Creative and handled containers.
         skinPanel(graphics, leftPos, topPos, imageWidth, imageHeight, outerTop, outerBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 1, topPos + 1,
-                imageWidth - 2, imageHeight - 2, config.inventorySkinStyle, crystal ? 0.30f : 0.36f);
+
         // Separate portrait, crafting and storage surfaces make the new silhouette readable.
         skinPanel(graphics, leftPos + 7, topPos + 7, 72, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 8,
-                70, 89, config.inventorySkinStyle, 0.20f);
+
         skinPanel(graphics, leftPos + 84, topPos + 7, imageWidth - 91, 91, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 85, topPos + 8,
-                imageWidth - 93, 89, config.inventorySkinStyle, 0.18f);
+
         skinPanel(graphics, leftPos + 7, topPos + 103, imageWidth - 14, 55, panelTop, panelBottom, theme.accent(), theme.accent2(), crystal);
-        dev.nebula.client.ui.render.MenuSkin.drawPanelTexture(graphics, leftPos + 8, topPos + 104,
-                imageWidth - 16, 53, config.inventorySkinStyle, 0.16f);
+
 
         // Hand-drawn corner facets and edge rails replace tiled decorative overlays.
         if (crystal) {
@@ -182,7 +178,7 @@ public abstract class InventoryScreenMixin extends AbstractContainerScreen<Inven
                     hovered ? (light ? 0.98f : 0.88f) : (crystal ? 0.68f : 0.48f));
             int slotBottom = Draw.argb(theme.bgBottom(), hovered ? 0.80f : 0.44f);
             skinPanel(graphics, x, y, 18, 18, slotTop, slotBottom, theme.accent(), theme.accent2(), crystal);
-            dev.nebula.client.ui.render.MenuSkin.drawSlotTexture(graphics, x, y, 18, config.inventorySkinStyle, hovered ? 0.82f : 0.60f);
+
             if (crystal) {
                 Draw.line(graphics, x + 3, y + 1, x + 14, y + 1,
                         Draw.argb(0xFFFFFF, light ? 0.82f : 0.58f));
