@@ -1,0 +1,252 @@
+{
+ "alien_1": {
+  "sounds": [
+   "nebulafx:alien_1"
+  ]
+ },
+ "alien_10": {
+  "sounds": [
+   "nebulafx:alien_10"
+  ]
+ },
+ "alien_2": {
+  "sounds": [
+   "nebulafx:alien_2"
+  ]
+ },
+ "alien_3": {
+  "sounds": [
+   "nebulafx:alien_3"
+  ]
+ },
+ "alien_4": {
+  "sounds": [
+   "nebulafx:alien_4"
+  ]
+ },
+ "alien_5": {
+  "sounds": [
+   "nebulafx:alien_5"
+  ]
+ },
+ "alien_6": {
+  "sounds": [
+   "nebulafx:alien_6"
+  ]
+ },
+ "alien_7": {
+  "sounds": [
+   "nebulafx:alien_7"
+  ]
+ },
+ "alien_8": {
+  "sounds": [
+   "nebulafx:alien_8"
+  ]
+ },
+ "alien_9": {
+  "sounds": [
+   "nebulafx:alien_9"
+  ]
+ },
+ "bolt_1": {
+  "sounds": [
+   "nebulafx:bolt_1"
+  ]
+ },
+ "bolt_10": {
+  "sounds": [
+   "nebulafx:bolt_10"
+  ]
+ },
+ "bolt_2": {
+  "sounds": [
+   "nebulafx:bolt_2"
+  ]
+ },
+ "bolt_3": {
+  "sounds": [
+   "nebulafx:bolt_3"
+  ]
+ },
+ "bolt_4": {
+  "sounds": [
+   "nebulafx:bolt_4"
+  ]
+ },
+ "bolt_5": {
+  "sounds": [
+   "nebulafx:bolt_5"
+  ]
+ },
+ "bolt_6": {
+  "sounds": [
+   "nebulafx:bolt_6"
+  ]
+ },
+ "bolt_7": {
+  "sounds": [
+   "nebulafx:bolt_7"
+  ]
+ },
+ "bolt_8": {
+  "sounds": [
+   "nebulafx:bolt_8"
+  ]
+ },
+ "bolt_9": {
+  "sounds": [
+   "nebulafx:bolt_9"
+  ]
+ },
+ "shard_1": {
+  "sounds": [
+   "nebulafx:shard_1"
+  ]
+ },
+ "shard_10": {
+  "sounds": [
+   "nebulafx:shard_10"
+  ]
+ },
+ "shard_2": {
+  "sounds": [
+   "nebulafx:shard_2"
+  ]
+ },
+ "shard_3": {
+  "sounds": [
+   "nebulafx:shard_3"
+  ]
+ },
+ "shard_4": {
+  "sounds": [
+   "nebulafx:shard_4"
+  ]
+ },
+ "shard_5": {
+  "sounds": [
+   "nebulafx:shard_5"
+  ]
+ },
+ "shard_6": {
+  "sounds": [
+   "nebulafx:shard_6"
+  ]
+ },
+ "shard_7": {
+  "sounds": [
+   "nebulafx:shard_7"
+  ]
+ },
+ "shard_8": {
+  "sounds": [
+   "nebulafx:shard_8"
+  ]
+ },
+ "shard_9": {
+  "sounds": [
+   "nebulafx:shard_9"
+  ]
+ },
+ "star_1": {
+  "sounds": [
+   "nebulafx:star_1"
+  ]
+ },
+ "star_10": {
+  "sounds": [
+   "nebulafx:star_10"
+  ]
+ },
+ "star_2": {
+  "sounds": [
+   "nebulafx:star_2"
+  ]
+ },
+ "star_3": {
+  "sounds": [
+   "nebulafx:star_3"
+  ]
+ },
+ "star_4": {
+  "sounds": [
+   "nebulafx:star_4"
+  ]
+ },
+ "star_5": {
+  "sounds": [
+   "nebulafx:star_5"
+  ]
+ },
+ "star_6": {
+  "sounds": [
+   "nebulafx:star_6"
+  ]
+ },
+ "star_7": {
+  "sounds": [
+   "nebulafx:star_7"
+  ]
+ },
+ "star_8": {
+  "sounds": [
+   "nebulafx:star_8"
+  ]
+ },
+ "star_9": {
+  "sounds": [
+   "nebulafx:star_9"
+  ]
+ },
+ "void_1": {
+  "sounds": [
+   "nebulafx:void_1"
+  ]
+ },
+ "void_10": {
+  "sounds": [
+   "nebulafx:void_10"
+  ]
+ },
+ "void_2": {
+  "sounds": [
+   "nebulafx:void_2"
+  ]
+ },
+ "void_3": {
+  "sounds": [
+   "nebulafx:void_3"
+  ]
+ },
+ "void_4": {
+  "sounds": [
+   "nebulafx:void_4"
+  ]
+ },
+ "void_5": {
+  "sounds": [
+   "nebulafx:void_5"
+  ]
+ },
+ "void_6": {
+  "sounds": [
+   "nebulafx:void_6"
+  ]
+ },
+ "void_7": {
+  "sounds": [
+   "nebulafx:void_7"
+  ]
+ },
+ "void_8": {
+  "sounds": [
+   "nebulafx:void_8"
+  ]
+ },
+ "void_9": {
+  "sounds": [
+   "nebulafx:void_9"
+  ]
+ }
+}

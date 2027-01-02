@@ -107,7 +107,12 @@ public final class VisualEffects {
                 if (crit) {
                     combo = ticks - lastCrit <= COMBO_WINDOW ? combo + 1 : 1;
                     lastCrit = ticks;
-                    crits.add(new CritFx(living.position().add(0, living.getBbHeight() * 0.65, 0), combo, ticks));
+                    Vec3 at = living.position().add(0, living.getBbHeight() * 0.65, 0);
+                    crits.add(new CritFx(at, combo, ticks));
+                    for (Crit style : Crit.values()) {
+                        if (!enabled(style.id)) continue;
+                        play(at, style.name().toLowerCase(Locale.ROOT) + "_" + Math.min(combo, 10), 0.85f);
+                    }
                 } else {
                     combo = 0;
                 }
@@ -118,6 +123,13 @@ public final class VisualEffects {
         WorldRenderEvents.BEFORE_ENTITIES.register(VisualEffects::submitBodies);
         WorldRenderEvents.AFTER_ENTITIES.register(VisualEffects::render);
         punchy = FabricLoader.getInstance().isModLoaded("punchy") && PunchyTrail.register();
+    }
+
+    private static void play(Vec3 p, String name, float volume) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.level == null) return;
+        SoundEvent event = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("nebulafx", name));
+        client.level.playLocalSound(p.x, p.y, p.z, event, SoundSource.PLAYERS, volume, 1.0f, false);
     }
 
     private static boolean enabled(String id) {
@@ -521,7 +533,23 @@ public final class VisualEffects {
         double pop = Math.max(0, 1 - t * 5), hop = Math.sin(Math.min(1, t * 2.5) * Math.PI) * 0.18;
         double size = 0.15 * (1 + 0.8 * pop) * Math.min(power, 1.7);
         Vec3 at = p.add(right.scale(0.9 + 0.2 * out)).add(0, 0.1 + hop + t * 0.35, 0).add(face.scale(0.35));
-        number(fx.combo, at, right, top.add(right.scale(0.18)), face, size, fade, style.color, solid, glow);
+        int level = Math.min(fx.combo, 10) - 1;
+        String[] words = {"GOOD", "GREAT", "TRIPLE", "SUPER", "PERFECT", "AMAZING", "EPIC", "INSANE", "LEGEND", "GODLIKE"};
+        int[] tones = {0xFFFFA020, 0xFFFFD830, 0xFF40FF50, 0xFF30FFC0, 0xFF30D8FF, 0xFF5080FF, 0xFF9060FF, 0xFFD050FF, 0xFFFF40A0, 0xFFFF3040};
+        Vec3 lean = top.add(right.scale(0.18));
+        // makin tinggi tahap: tulisan membesar, bergetar, dan ada semburan di belakangnya
+        size *= 1 + level * 0.045;
+        if (level >= 6) at = at.add(right.scale(Math.sin(t * 90) * 0.025 * (1 - t)));
+        Vec3 behind = at.subtract(face.scale(0.12)).add(top.scale(size * 0.6));
+        for (int i = 0; i < (level < 2 ? 0 : level * 2); i++) {
+            double a = i * Math.PI / level + t * (i % 2 == 0 ? 2 : -2);
+            Vec3 dir = right.scale(Math.cos(a) * 1.5).add(top.scale(Math.sin(a)));
+            glow.tube(behind.add(dir.scale(size * 2.6)), behind.add(dir.scale(size * (3.4 + (i % 3) + level * 0.15))),
+                    size * 0.16 * fade, 0.001, alpha(tones[level], fade), alpha(tones[level], 0));
+        }
+        text(words[level], at.add(top.scale(size * 1.7)), right, lean, face, size * (0.62 + level * 0.015), fade, tones[level], solid, glow);
+        text("x" + Math.min(fx.combo, 99), at.add(top.scale(-size * 0.5)), right, lean, face, size, fade,
+                tones[level], solid, glow);
         for (int i = 0; i < 5; i++) {
             double ang = i * 1.256 + t * 4;
             Vec3 spark = at.add(right.scale(Math.cos(ang) * size * 4)).add(top.scale(Math.sin(ang) * size * 2.4));
@@ -561,22 +589,45 @@ public final class VisualEffects {
         }
     }
 
-    /** Angka combo ber-ekstrusi: garis luar gelap, badan tebal berlapis, muka berwarna, dan kilap. */
-    private static void number(int value, Vec3 center, Vec3 right, Vec3 up, Vec3 face, double size, float fade,
+    /** Tulisan combo ber-ekstrusi: garis luar gelap, badan tebal berlapis, muka berwarna, dan kilap. */
+    private static void text(String value, Vec3 center, Vec3 right, Vec3 up, Vec3 face, double size, float fade,
             int color, Pen solid, Pen glow) {
-        // tiap goresan: x1,y1,x2,y2 pada kisi lebar 1, tinggi -1..1
-        String[] glyphs = {
-            ".25,1 .75,1 1,.7 1,-.7 .75,-1 .25,-1 0,-.7 0,.7 .25,1", ".15,.6 .6,1 .6,-1",
-            "0,1 .75,1 1,.7 1,.25 .75,0 .25,0 0,-.25 0,-1 1,-1", "0,1 .75,1 1,.7 1,.25 .75,0 1,-.25 1,-.7 .75,-1 0,-1",
-            "0,1 0,0 1,0|1,1 1,-1", "1,1 0,1 0,0 .75,0 1,-.3 1,-.7 .75,-1 0,-1",
-            "1,1 .25,1 0,.7 0,-.7 .25,-1 .75,-1 1,-.7 1,-.25 .75,0 0,0", "0,1 1,1 1,.6 .35,-1",
-            ".25,1 .75,1 1,.7 .75,0 1,-.7 .75,-1 .25,-1 0,-.7 .25,0 0,.7 .25,1|.25,0 .75,0",
-            "1,0 .25,0 0,.25 0,.7 .25,1 .75,1 1,.7 1,-.7 .75,-1 0,-1"};
+        // tiap goresan: x,y pada kisi lebar 1, tinggi -1..1
+        Map<Character, String> glyphs = new HashMap<>();
+        glyphs.put('0', ".25,1 .75,1 1,.7 1,-.7 .75,-1 .25,-1 0,-.7 0,.7 .25,1");
+        glyphs.put('1', ".15,.6 .6,1 .6,-1");
+        glyphs.put('2', "0,1 .75,1 1,.7 1,.25 .75,0 .25,0 0,-.25 0,-1 1,-1");
+        glyphs.put('3', "0,1 .75,1 1,.7 1,.25 .75,0 1,-.25 1,-.7 .75,-1 0,-1");
+        glyphs.put('4', "0,1 0,0 1,0|1,1 1,-1");
+        glyphs.put('5', "1,1 0,1 0,0 .75,0 1,-.3 1,-.7 .75,-1 0,-1");
+        glyphs.put('6', "1,1 .25,1 0,.7 0,-.7 .25,-1 .75,-1 1,-.7 1,-.25 .75,0 0,0");
+        glyphs.put('7', "0,1 1,1 1,.6 .35,-1");
+        glyphs.put('8', ".25,1 .75,1 1,.7 .75,0 1,-.7 .75,-1 .25,-1 0,-.7 .25,0 0,.7 .25,1|.25,0 .75,0");
+        glyphs.put('9', "1,0 .25,0 0,.25 0,.7 .25,1 .75,1 1,.7 1,-.7 .75,-1 0,-1");
+        glyphs.put('x', "0,-1 .9,.1|.16,.1 .74,-1");
+        glyphs.put('B', "0,-1 0,1 .75,1 1,.7 1,.25 .75,0 0,0|.75,0 1,-.25 1,-.7 .75,-1 0,-1");
+        glyphs.put('C', "1,1 .25,1 0,.7 0,-.7 .25,-1 1,-1");
+        glyphs.put('D', "0,-1 0,1 .65,1 1,.6 1,-.6 .65,-1 0,-1");
+        glyphs.put('E', "1,1 0,1 0,-1 1,-1|0,0 .75,0");
+        glyphs.put('F', "1,1 0,1 0,-1|0,0 .75,0");
+        glyphs.put('G', "1,1 .25,1 0,.7 0,-.7 .25,-1 1,-1 1,0 .55,0");
+        glyphs.put('I', ".5,1 .5,-1|.2,1 .8,1|.2,-1 .8,-1");
+        glyphs.put('K', "0,1 0,-1|1,1 0,0 1,-1");
+        glyphs.put('L', "0,1 0,-1 1,-1");
+        glyphs.put('O', ".25,1 .75,1 1,.7 1,-.7 .75,-1 .25,-1 0,-.7 0,.7 .25,1");
+        glyphs.put('P', "0,-1 0,1 .75,1 1,.7 1,.25 .75,0 0,0");
+        glyphs.put('R', "0,-1 0,1 .75,1 1,.7 1,.25 .75,0 0,0|.5,0 1,-1");
+        glyphs.put('T', "0,1 1,1|.5,1 .5,-1");
+        glyphs.put('U', "0,1 0,-.7 .25,-1 .75,-1 1,-.7 1,1");
+        glyphs.put('N', "0,-1 0,1 1,-1 1,1");
+        glyphs.put('A', "0,-1 0,.6 .35,1 .65,1 1,.6 1,-1|0,0 1,0");
+        glyphs.put('M', "0,-1 0,1 .5,.1 1,1 1,-1");
+        glyphs.put('S', "1,1 .25,1 0,.7 0,.25 .25,0 .75,0 1,-.25 1,-.7 .75,-1 0,-1");
+        glyphs.put('Z', "0,1 1,1 0,-1 1,-1");
         List<double[]> strokes = new ArrayList<>();
-        String digits = Integer.toString(Math.min(value, 99));
-        double x = -(digits.length() + 1) * 0.8;
-        for (char digit : digits.toCharArray()) {
-            for (String line : glyphs[digit - '0'].split("\\|")) {
+        double x = -value.length() * 0.75;
+        for (char letter : value.toCharArray()) {
+            for (String line : glyphs.get(letter).split("\\|")) {
                 String[] points = line.split(" ");
                 for (int i = 0; i + 1 < points.length; i++) {
                     String[] from = points[i].split(","), to = points[i + 1].split(",");
@@ -588,8 +639,6 @@ public final class VisualEffects {
             }
             x += 1.5;
         }
-        strokes.add(new double[] {x, -1, x + 0.9, 0.1});
-        strokes.add(new double[] {x + 0.16, 0.1, x + 0.74, -1});
         double thick = size * 0.13 * fade;
         int dark = 0xFF000000 | ((color & 0x00FEFEFE) >> 1);
         for (double[] k : strokes) {
@@ -935,7 +984,7 @@ public final class VisualEffects {
         }
     }
 
-    private static int alpha(int argb, double mul) {
+    private static int alpha(int argb, float mul) {
         int a = (int) ((argb >>> 24) * Math.max(0, Math.min(1, mul)));
         return (argb & 0x00FFFFFF) | (a << 24);
     }
@@ -964,7 +1013,7 @@ public final class VisualEffects {
                 double a = from + (to - from) * i / steps, b = from + (to - from) * (i + 1) / steps;
                 Vec3 da = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
                 Vec3 db = u.scale(Math.cos(b)).add(v.scale(Math.sin(b)));
-                quad(c.add(da.scale(in)), c.add(db.scale(in)), c.add(db.scale(out)), c.add(da.scale(out)), cIn, cOut);
+                quad(c.add(da.scale(inward)), c.add(db.scale(in)), c.add(db.scale(out)), c.add(da.scale(out)), cIn, cOut);
             }
         }
 
