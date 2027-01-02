@@ -694,6 +694,7 @@ public final class NebulaAutomation {
     }
 
     private static BlockPos farmBreaking;
+    private static long farmBreakStarted;
 
     private static boolean farmVisible(Minecraft mc, BlockPos pos) {
         Vec3 eye=mc.player.getEyePosition();
@@ -707,7 +708,7 @@ public final class NebulaAutomation {
         if (!enabled(AUTO_FARM)) {
             if (farmWalking) releaseFarmWalk(mc);
             if (farmBreaking != null && mc.gameMode != null) mc.gameMode.stopDestroyBlock();
-            farmBreaking=null; farmCenter=null; farmReplant=null; farmWait=0; farmStatus="Off";
+            farmBreaking=null; farmCenter=null; farmReplant=null; farmWait=0; farmBlacklist.clear(); farmStatus="Off";
             return;
         }
         if (mc.player==null || mc.level==null || mc.gameMode==null || mc.getConnection()==null
@@ -741,6 +742,11 @@ public final class NebulaAutomation {
         if (farmBreaking!=null) {
             if (level.getBlockState(farmBreaking).isAir()) {
                 farmReplant=farmBreaking; farmBreaking=null;
+            } else if (ticks - farmBreakStarted > 60) {
+                mc.gameMode.stopDestroyBlock();
+                farmBlacklist.put(farmBreaking.immutable(), ticks + 200L);
+                farmBreaking=null;
+                farmStatus="Skipping crop: harvest did not complete";
             } else if (p.getEyePosition().distanceTo(Vec3.atCenterOf(farmBreaking))<=reach(mc) && farmVisible(mc,farmBreaking)) {
                 mc.gameMode.continueDestroyBlock(farmBreaking,Direction.UP);
                 p.swing(InteractionHand.MAIN_HAND);
@@ -806,6 +812,7 @@ public final class NebulaAutomation {
 
         if (farmWait>0) { farmWait--; return; }
         farmWait=9;
+        farmBlacklist.entrySet().removeIf(entry -> entry.getValue() <= ticks);
         int r=Math.max(5,Math.min(50,cfg.farmRadius));
         double blockReach=reach(mc); Vec3 eye=p.getEyePosition();
         BlockPos best=null; double bestDist=Double.MAX_VALUE;
@@ -859,6 +866,7 @@ public final class NebulaAutomation {
         releaseFarmWalk(mc);
         farmSeed=seedFor(level.getBlockState(best));
         farmBreaking=best;
+        farmBreakStarted=ticks;
         mc.gameMode.startDestroyBlock(best,Direction.UP);
         p.swing(InteractionHand.MAIN_HAND);
         farmStatus="Active: started harvesting";
