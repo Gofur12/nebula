@@ -784,10 +784,10 @@ public final class VisualEffects {
                 plasma.ball(mid, 0.75 * (1 - boom), 10, 16, spin, 0xFFFFB040);
                     solid.torus(mid, X, Y, 2.5 * (1 - Math.pow(1 - boom, 3)), 0.09 * (1 - boom), 0xFFFFD090);
                     glow.ball(mid, 3.0 * boom, 10, 16, -spin * 0.1, alpha(0x30A040E0, (float) (1 - boom)));
-                glow.ball(mid, 0.8 * (1 - boom), 10, 16, 0, alpha(0x90FFB040, 1 - boom));
-                glow.ball(mid, r * 0.55, 10, 18, spin * 0.2, alpha(0x40FF5A2F, 1 - boom));
+                glow.ball(mid, 0.8 * (1 - boom), 10, 16, 0, alpha(0x90FFB040, (float) (1 - boom)));
+                glow.ball(mid, r * 0.55, 10, 18, spin * 0.2, alpha(0x40FF5A2F, (float) (1 - boom)));
                 for (Vec3[] p : new Vec3[][] {{X, Z}, {X, Y}, {Z, Y}}) {
-                    glow.ring(mid, p[0], p[1], r * 0.82, r, 0, full, 48, 0x00FF7A2F, alpha(0xFFFFE9B0, 1 - boom));
+                    glow.ring(mid, p[0], p[1], r * 0.82, r, 0, full, 48, 0x00FF7A2F, alpha(0xFFFFE9B0, (float) (1 - boom)));
                 }
                 for (int i = 0; i < 26; i++) {
                     double y = 1 - 2 * (i + 0.5) / 26, h = Math.sqrt(1 - y * y), a = i * 2.39996;
@@ -795,7 +795,7 @@ public final class VisualEffects {
                     Vec3 rock = mid.add(dir.scale(r * (0.6 + (i % 5) * 0.1)));
                     stone.ball(rock, 0.19 * (1 - boom), 4, 5, age * 0.4 + i, i % 3 == 0 ? 0xFFFF8A40 : 0xFF6A5060);
                     glow.tube(rock.subtract(dir.scale(0.8 * (1 - boom))), rock, 0.005, 0.07,
-                            0x00FF6020, alpha(0xC0FFC060, 1 - boom));
+                            0x00FF6020, alpha(0xC0FFC060, (float) (1 - boom)));
                 }
             }
             }
@@ -1084,7 +1084,7 @@ public final class VisualEffects {
                 double a = from + (to - from) * i / steps, b = from + (to - from) * (i + 1) / steps;
                 Vec3 da = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
                 Vec3 db = u.scale(Math.cos(b)).add(v.scale(Math.sin(b)));
-                quad(c.add(da.scale(inward)), c.add(db.scale(in)), c.add(db.scale(out)), c.add(da.scale(out)), cIn, cOut);
+                quad(c.add(da.scale(in)), c.add(db.scale(in)), c.add(db.scale(out)), c.add(da.scale(out)), cIn, cOut);
             }
         }
 
